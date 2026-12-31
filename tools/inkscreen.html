@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inkscreen • Dithering studio</title>
+  <style>
+:root{color-scheme:dark;--acid:#d1ff44;--edge:#343533;--dim:#a7a9a4;--surface:#191a18;--mono:13px 'Courier New',monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:#fafbf8;font:14px Arial,Helvetica,sans-serif}
+header,.row,.colors,.colors div,h1,button,#presets{display:flex;align-items:center}
+.row{justify-content:space-between}
+header{height:80px;padding:0 30px;border-bottom:1px solid var(--edge);gap:10px}
+h1{font-size:30px;letter-spacing:-1.6px;gap:10px;margin:0 auto 0 0}
+h1 svg{color:var(--acid);width:34px}
+button,select{border:1px solid #474944;font:600 14px Arial,sans-serif;color:inherit;background:transparent;border-radius:6px;padding:0 17px;height:40px;cursor:pointer;justify-content:center}
+button span{white-space:pre}
+button:hover,select:hover{background:#323430}
+button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.75;margin-right:8px;stroke-linecap:round;stroke-linejoin:round}
+#save{background:var(--acid);color:#121310;border-color:transparent}
+#save:hover{background:#e2ff88}
+:focus-visible{outline:2px solid var(--acid);outline-offset:3px}
+main{display:grid;grid-template-columns:1fr clamp(330px,28vw,416px);min-height:max(634px,100dvh - 80px)}
+#stage{display:grid;grid-template-rows:auto 1fr auto;gap:16px;background:#0d0e0c;padding:24px 30px;position:relative}
+#stage.dragging{box-shadow:inset 0 0 0 3px var(--acid)}
+select,#compare,#reset{background:#1b1c19;border-color:#353633;font-size:13px;font-weight:500;height:34px;padding:0 12px}
+select{max-width:170px}
+#compare[aria-pressed=true]{color:var(--acid);border-color:currentColor}
+#compare:hover,#reset:hover{background:#2f302d}
+#frame{position:relative}
+#frame:before,#frame:after{content:"";position:absolute;inset:0;background:linear-gradient(#727570 0 0) 0 0,linear-gradient(#727570 0 0) 100% 0,linear-gradient(#727570 0 0) 0 100%,linear-gradient(#727570 0 0) 100% 100%;background-size:13px 1px;background-repeat:no-repeat;pointer-events:none}
+#frame:after{background-size:1px 13px}
+#frame canvas{position:absolute;width:100%;height:100%;object-fit:contain}
+.meta{font:var(--mono);color:#a7a9a4}
+aside{padding:30px;border-left:1px solid var(--edge);display:flex;flex-direction:column;justify-content:center;gap:clamp(22px,3.8vh,44px)}
+h2{font-size:24px;letter-spacing:-.9px;margin:0}
+#reset{border:0;color:#cbcdc7;margin-right:-10px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+legend{padding:0 0 15px}
+.methods{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.methods label{cursor:pointer;color:var(--dim);font-size:13px;position:relative}
+.methods input{position:absolute;opacity:0}
+.methods canvas{width:100%;height:56px;display:block;margin-bottom:9px;image-rendering:pixelated;border-radius:5px;border:2px solid transparent}
+.methods input:checked+canvas{border-color:var(--acid)}
+.methods input:focus-visible+canvas{outline:1px solid white;outline-offset:2px}
+.methods label:has(input:checked){color:var(--acid)}
+#levels{display:grid;gap:18px;padding:26px 0;border-block:1px solid var(--edge)}
+output{font:var(--mono);float:right}
+#levels output{color:var(--acid)}
+input{cursor:pointer}
+input[type=range]{width:100%;margin:12px 0 0;display:block;accent-color:var(--acid);height:16px}
+.colors{gap:10px}
+.colors label{flex:1;font-size:12px;color:var(--dim)}
+.colors div{border:1px solid #40413e;background:#222320;border-radius:5px;margin-top:8px;padding:8px;gap:8px;color:#eee;cursor:pointer}
+input[type=color]{appearance:none;width:22px;height:22px;border:none;padding:0;background:transparent}
+input::-webkit-color-swatch-wrapper{padding:0}
+input::-webkit-color-swatch{border:none;border-radius:3px}
+#swap{padding:0 3px;margin-top:22px;border:0;color:var(--dim)}
+#swap svg{margin:0}
+#presets{gap:10px;margin-top:20px}
+#presets button{height:32px;flex:1;border:none;padding:0;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff18}
+#presets button:is(:hover,[aria-pressed=true]){outline:1px solid #fff;outline-offset:3px}
+#message:not(:empty){position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--acid);color:black;padding:12px 20px;border-radius:5px}
+@media(max-width:800px){
+header{padding:0 16px;height:64px;gap:7px}
+h1{font-size:22px;gap:5px;letter-spacing:-1px}
+h1 svg{width:24px}
+header button{height:34px;padding:0 9px;font-size:13px}
+header button span{display:none}
+header button svg{margin-right:4px;width:16px}
+main{display:block}
+#stage{height:clamp(325px,53dvh,600px);padding:16px;gap:10px}
+aside{border-left:0;border-top:1px solid var(--edge);padding:22px;gap:22px}
+.meta{font-size:11px}
+}
+@media(max-width:370px){header button svg{display:none}aside{padding:16px}.colors{gap:6px}.colors div{padding:7px;gap:5px}}
+#frame.rotatable{cursor:grab;touch-action:none;user-select:none}
+#frame.turning{cursor:grabbing}
+#source{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#wipe{position:absolute;inset:0;touch-action:pan-y}
+#wipe:before{content:"";position:absolute;left:var(--split);width:2px;height:100%;background:#fff;box-shadow:0 0 8px #0007}
+#wipe span{position:absolute;top:50%;left:var(--split);transform:translate(-50%,-50%);background:var(--acid);color:#141414;font-size:23px;border-radius:50%;width:36px;text-align:center;line-height:36px;pointer-events:none}
+#split{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+#wipe:focus-within span{outline:2px solid white;outline-offset:3px}
+#frame.rotatable:hover + .meta #hint{color:var(--acid)}
+@media(prefers-reduced-motion:no-preference){
+  button,.methods canvas,#hint{transition:background-color .18s,color .18s,transform .18s}
+  button:active{transform:scale(.97)}
+  .methods label:hover canvas,#presets button:hover{transform:translateY(-2px)}
+}
+</style>
+  
+  
+  
+</head>
+<body>
+  <header>
+    <h1><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M0 32 10 4h6L6 32zm10 0L20 4h6L16 32zm10 0L30 4h6L26 32z"/></svg>Inkscreen</h1>
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" hidden>
+    <button id="open"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Import<span> image</span></button>
+    <button id="save"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Export<span> PNG</span></button>
+  </header>
+  <main>
+    <section id="stage" aria-label="Image preview">
+      <div class="row">
+        <label id="select"><select id="demo" aria-label="Example sculpture">
+          <option>Trefoil</option><option>Orbit</option><option>Clover</option><option hidden id="custom">Custom image</option>
+        </select></label>
+        <button id="compare" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Compare</button>
+      </div>
+      <div id="frame" role="group" aria-label="Drag to rotate. Arrow keys rotate by ten degrees. Home resets the view.">
+        <canvas id="view" aria-label="Two-color preview"></canvas>
+        <canvas id="source" hidden aria-label="Original preview"></canvas>
+        <div id="wipe" hidden>
+          <input type="range" min="0" max="100" value="50" id="split" aria-label="Original image percentage">
+          <span aria-hidden="true">↔</span>
+        </div>
+      </div>
+      <div class="row meta"><span id="dims"></span><span id="hint">Drag to rotate</span></div>
+    </section>
+    <aside>
+      <div class="row"><h2>Adjustments</h2><button id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 5M4 5v6h6"/></svg>Reset</button></div>
+      <fieldset><legend>Dither method</legend>
+        <div class="methods">
+          <label><input type="radio" name="method" value="bayer" checked><canvas></canvas>Bayer</label>
+          <label><input type="radio" name="method" value="floyd"><canvas></canvas>Floyd</label>
+          <label><input type="radio" name="method" value="atkinson"><canvas></canvas>Atkinson</label>
+        </div>
+      </fieldset>
+      <div id="levels">
+        <label for="size">Pixel size<output for="size"></output><input type="range" min="1" max="14" value="4" id="size"></label>
+        <label for="brightness">Brightness<output for="brightness"></output><input type="range" min="-100" max="100" value="0" id="brightness"></label>
+        <label for="contrast">Contrast<output for="contrast"></output><input type="range" min="-100" max="100" value="8" id="contrast"></label>
+      </div>
+      <fieldset>
+        <legend>Color palette</legend>
+        <div class="colors">
+          <label for="ink">Ink<div><input type="color" id="ink" value="#d1ff44"><output for="ink"></output></div></label>
+          <button id="swap" aria-label="Swap ink and paper"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button>
+          <label for="paper">Paper<div><input type="color" id="paper" value="#0d0e0c"><output for="paper"></output></div></label>
+        </div>
+        <div id="presets"></div>
+      </fieldset>
+    </aside>
+  </main>
+  <div id="message" role="status"></div>
+
+
+<script>
+/**
+ * Turn one channel of luminance (0–255) into a two-tone mask (0 or 255).
+ * Usage: Inkscreen.dither(gray, width, { method: 'bayer', contrast: 20 })
+ * The source buffer is never mutated. No DOM required.
+ */
+(function (root) {
+  'use strict';
+  const bayer = [
+     0, 32,  8, 40,  2, 34, 10, 42,
+    48, 16, 56, 24, 50, 18, 58, 26,
+    12, 44,  4, 36, 14, 46,  6, 38,
+    60, 28, 52, 20, 62, 30, 54, 22,
+     3, 35, 11, 43,  1, 33,  9, 41,
+    51, 19, 59, 27, 49, 17, 57, 25,
+    15, 47,  7, 39, 13, 45,  5, 37,
+    63, 31, 55, 23, 61, 29, 53, 21
+  ];
+
+  function dither(gray, width, options = {}) {
+    const { method = 'bayer', brightness = 0, contrast = 0 } = options;
+    if (!Number.isInteger(width) || width < 1 || !gray.length || gray.length % width) {
+      throw new RangeError('Expected a non-empty rectangular array.');
+    }
+    if (!['bayer', 'floyd', 'atkinson'].includes(method)) {
+      throw new RangeError('Unknown dither method.');
+    }
+    const mask = new Uint8Array(gray.length);
+    const gain = Math.pow(2, contrast / 50);
+    const bias = 127.5 * (1 - gain) + 2.55 * brightness;
+    // Keep only the rows of error needed for propagation, with two guard
+    // columns on each side so diffusion never wraps around a row boundary.
+    const stride = width + 4;
+    const err = new Float32Array(3 * stride);
+    const rows = gray.length / width;
+    for (let y = 0, i = 0; y < rows; y++) {
+      for (let x = 0; x < width; x++, i++) {
+        const value = Math.min(255, Math.max(0, gray[i] * gain + bias));
+        if (method === 'bayer') {
+          const threshold = (bayer[(y % 8) * 8 + x % 8] + 0.5) * 255 / 64;
+          mask[i] = value >= threshold ? 255 : 0;
+          continue;
+        }
+        const col = x + 2;
+        const v = value + err[col];
+        mask[i] = v >= 127.5 ? 255 : 0;
+        const delta = v - mask[i];
+        if (method === 'floyd') {
+          err[col + 1]          += delta * 7 / 16;
+          err[col + stride - 1] += delta * 3 / 16;
+          err[col + stride]     += delta * 5 / 16;
+          err[col + stride + 1] += delta / 16;
+        } else {
+          const part = delta / 8;
+          err[col + 1]          += part;
+          err[col + 2]          += part;
+          err[col + stride - 1] += part;
+          err[col + stride]     += part;
+          err[col + stride + 1] += part;
+          err[col + 2 * stride] += part;
+        }
+      }
+      if (method !== 'bayer') {
+        err.copyWithin(0, stride);
+        err.fill(0, 2 * stride);
+      }
+    }
+    return mask;
+  }
+
+  if (typeof module !== 'undefined' && module.exports) module.exports = { dither };
+  else root.Inkscreen = { dither };
+})(globalThis);
+
+</script>
+<script>
+/* Original demo stills. Sweep a fluted tube along a closed curve, then
+   rasterize its triangles in an orthographic view with a depth buffer. */
+const sculpture = (() => {
+  const { sin, cos, PI, hypot, min, max, pow, exp } = Math;
+  const tau = 2 * PI;
+  function spine(t, shape) {
+    let x, y, z;
+    if (shape === 'Orbit') {
+      x = 2.3 * cos(t);
+      y = 2.3 * sin(t);
+      z = 1.6 * sin(t * 3);
+    } else if (shape === 'Clover') {
+      x = 2.3 * sin(3 * t) + 0.8 * sin(t);
+      y = 2.3 * cos(3 * t) - 0.8 * cos(t);
+      z = 1.3 * sin(t * 4);
+    } else {
+      x = sin(t) + 2 * sin(2 * t);
+      y = cos(t) - 2 * cos(2 * t);
+      z = -1.12 * sin(3 * t);
+    }
+    const pitch = shape === 'Orbit' ? 0.85 : 0.24;
+    const roll = shape === 'Clover' ? 0.4 : -0.36;
+    const v = y * cos(pitch) - z * sin(pitch);
+    return [x * cos(roll) - v * sin(roll), x * sin(roll) + v * cos(roll),
+      y * sin(pitch) + z * cos(pitch)];
+  }
+
+  // A ring of the sweep in the plane normal to the tangent.
+  function ring(t, shape, points) {
+    const [x, y, z] = spine(t, shape);
+    const prev = spine(t - 0.001, shape);
+    const next = spine(t + 0.001, shape);
+    const dx = next[0] - prev[0], dy = next[1] - prev[1], dz = next[2] - prev[2];
+    const len = hypot(dx, dy, dz), planar = hypot(dx, dy);
+    const ux = -dy / planar, uy = dx / planar;
+    const vx = -uy * dz / len, vy = ux * dz / len, vz = planar / len;
+    const r = shape === 'Clover' ? 0.65 : shape === 'Orbit' ? 0.92 : 0.89;
+    for (let k = 0; k < points; k++) {
+      const a = tau * k / points;
+      const flutes = a * 12 + t * 10;
+      const radius = r * (1 + 0.032 * cos(flutes) + 0.07 * sin(a * 3 - t * 5));
+      const u = radius * cos(a), v = radius * sin(a);
+      mesh.push({ x: x + u * ux + v * vx, y: y + u * uy + v * vy, z: z + v * vz });
+    }
+  }
+
+  function shade(p, a, b, c, d) {
+    // Surface normal using central differences.
+    const u = a.x - b.x, v = a.y - b.y, w = a.z - b.z;
+    const i = c.x - d.x, j = c.y - d.y, k = c.z - d.z;
+    let x = v * k - w * j, y = w * i - u * k, z = u * j - v * i;
+    const l = hypot(x, y, z) || 1;
+    x /= l; y /= l; z /= l;
+    // Reflections of softboxes above and to the right of the object.
+    const rx = 2 * z * x, ry = 2 * z * y, rz = 2 * z * z - 1;
+    const strip = exp(-12 * pow(ry + 0.55 * rx + 0.72, 2));
+    const rim = exp(-20 * pow(rx - 0.93, 2) - 1.9 * pow(ry, 2));
+    const sheen = max(0, 0.65 * z - 0.6 * y - 0.4 * x);
+    const lit = 0.045 + 0.36 * sheen + 0.8 * strip + 0.72 * rim +
+      0.22 * max(0, -rz) + 0.65 * pow(1 - Math.abs(z), 6);
+    return min(255, 255 * lit * min(1.05, 0.77 + 0.2 * p.z));
+  }
+
+  function triangle(a, b, c, width, depth, pixels) {
+    const dx1 = b.x - a.x, dy1 = b.y - a.y;
+    const dx2 = c.x - a.x, dy2 = c.y - a.y;
+    const det = dx1 * dy2 - dy1 * dx2;
+    if (!det) return;
+    const bottom = max(a.y, b.y, c.y), right = max(a.x, b.x, c.x);
+    const left = Math.ceil(min(a.x, b.x, c.x));
+    for (let y = Math.ceil(min(a.y, b.y, c.y)); y <= bottom; y++) {
+      for (let x = left; x <= right; x++) {
+        const u = ((x - a.x) * dy2 - (y - a.y) * dx2) / det;
+        const v = ((y - a.y) * dx1 - (x - a.x) * dy1) / det;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        const z = a.z + u * (b.z - a.z) + v * (c.z - a.z);
+        const j = y * width + x;
+        if (depth[j] > z) continue;
+        depth[j] = z;
+        const gray = a.gray + u * (b.gray - a.gray) + v * (c.gray - a.gray);
+        pixels[j * 4] = pixels[j * 4 + 1] = pixels[j * 4 + 2] = gray;
+      }
+    }
+  }
+
+  const mesh = [];
+  return function render(canvas, shape, yaw = 0, tilt = 0, draft = false) {
+    const rings = draft ? 132 : 420, points = draft ? 72 : 144;
+    const size = draft ? 480 : 1440, margin = Math.round(size / 36);
+    const at = (i, k) => mesh[((i + rings) % rings) * points + (k + points) % points];
+    for (let i = 0; i < rings; i++) ring(tau * i / rings, shape, points);
+    // Rotate the geometry before projection. Shading follows its new normals
+    // while the virtual studio lights stay fixed in camera space.
+    const cx = cos(tilt), sx = sin(tilt), cy = cos(yaw), sy = sin(yaw);
+    for (const p of mesh) {
+      const { x, y, z } = p;
+      const depth = z * cy - x * sy;
+      p.x = x * cy + z * sy;
+      p.y = y * cx - depth * sx;
+      p.z = y * sx + depth * cx;
+    }
+    let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+    for (let i = 0; i < rings; i++) {
+      for (let k = 0; k < points; k++) {
+        const p = at(i, k);
+        xmin = min(xmin, p.x); xmax = max(xmax, p.x);
+        ymin = min(ymin, p.y); ymax = max(ymax, p.y);
+        p.gray = shade(p, at(i, k + 1), at(i, k - 1), at(i + 1, k), at(i - 1, k));
+      }
+    }
+    const scale = (size - 2 * margin) / max(xmax - xmin, ymax - ymin);
+    canvas.width = Math.round((xmax - xmin) * scale) + 2 * margin;
+    canvas.height = Math.round((ymax - ymin) * scale) + 2 * margin;
+    for (const p of mesh) {
+      p.x = (p.x - xmin) * scale + margin;
+      p.y = (p.y - ymin) * scale + margin;
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const depth = new Float32Array(canvas.width * canvas.height).fill(-Infinity);
+    for (let i = 0; i < rings; i++) {
+      for (let k = 0; k < points; k++) {
+        const a = at(i, k), b = at(i + 1, k), c = at(i + 1, k + 1), d = at(i, k + 1);
+        triangle(a, b, c, canvas.width, depth, img.data);
+        triangle(a, c, d, canvas.width, depth, img.data);
+      }
+    }
+    mesh.length = 0;
+    ctx.putImageData(img, 0, 0);
+  };
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = sculpture;
+
+</script>
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const source = $('source'), view = $('view');
+const work = document.createElement('canvas');
+const ctx = work.getContext('2d', { willReadFrequently: true });
+const out = view.getContext('2d');
+const methods = document.querySelectorAll('input[name=method]');
+const ranges = document.querySelectorAll('#levels input[type=range]');
+const palette = [
+  ['Acid', '#d1ff44', '#0d0e0c'], ['Newsprint', '#fcfaf0', '#191916'],
+  ['Signal', '#ff5635', '#221212'], ['Cobalt', '#2247ed', '#f4f1de'],
+  ['Bloom', '#ffabdf', '#421855'], ['Ice', '#9affff', '#13273e']
+];
+let mask, pending, timeout, request = 0;
+let name = 'Trefoil';
+
+function notify(text) {
+  $('message').textContent = text;
+  clearTimeout(timeout);
+  timeout = setTimeout(() => $('message').textContent = '', 3200);
+}
+function rgb(hex) {
+  return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+}
+
+function render() {
+  pending = null;
+  if (!mask) {
+    const step = Math.max(1, +$('size').value / (draft ? 3 : 1));
+    work.width = Math.ceil(source.width / step);
+    work.height = Math.ceil(source.height / step);
+    ctx.drawImage(source, 0, 0, work.width, work.height);
+    const { data } = ctx.getImageData(0, 0, work.width, work.height);
+    const gray = new Uint8ClampedArray(data.length / 4);
+    for (let i = 0, j = 0; i < gray.length; i++, j += 4) {
+      gray[i] = 0.2126 * data[j] + 0.7152 * data[j + 1] + 0.0722 * data[j + 2];
+    }
+    mask = Inkscreen.dither(gray, work.width, {
+      method: document.querySelector('input[name=method]:checked').value,
+      contrast: +$('contrast').value, brightness: +$('brightness').value
+    });
+  }
+  const image = ctx.createImageData(work.width, work.height);
+  const a = rgb($('ink').value), b = rgb($('paper').value);
+  for (let i = 0, j = 0; i < mask.length; i++, j += 4) {
+    const color = mask[i] ? a : b;
+    image.data[j] = color[0];
+    image.data[j + 1] = color[1];
+    image.data[j + 2] = color[2];
+    image.data[j + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  out.imageSmoothingEnabled = false;
+  out.drawImage(work, 0, 0, view.width, view.height);
+}
+
+function showOriginal(value) {
+  $('compare').setAttribute('aria-pressed', value);
+  source.hidden = !value;
+  $('wipe').hidden = !value;
+  $('frame').tabIndex = value || !model ? -1 : 0;
+  $('frame').classList.toggle('rotatable', model && !value);
+  $('frame').setAttribute('aria-label', value ? 'Compare source and print' : model ?
+    'Drag to rotate. Arrow keys turn ten degrees. Home resets the view.' : 'Imported image');
+  $('hint').textContent = value ? 'Original ↔ Print' : model ? 'Drag to rotate' : 'Drop or paste an image';
+}
+function update(recompute = true) {
+  showOriginal(false);
+  if (recompute) mask = null;
+  for (const range of ranges) {
+    range.previousElementSibling.value = range.value + (range.id === 'size' ? ' px' : '');
+  }
+  for (const key of ['ink', 'paper']) $(key).nextElementSibling.value = $(key).value.toUpperCase();
+  [...$('presets').children].forEach((btn, i) => {
+    btn.setAttribute('aria-pressed', $('ink').value === palette[i][1] && $('paper').value === palette[i][2]);
+  });
+  if (!pending) pending = requestAnimationFrame(render);
+}
+
+function useSource(title) {
+  name = title;
+  view.width = source.width;
+  view.height = source.height;
+  if (!draft) $('dims').textContent = source.width + ' × ' + source.height + ' px';
+  update();
+}
+const frame = $('frame');
+let yaw = 0, tilt = 0, model = true, draft = false, drag = null, turnId;
+function pose(quick = false) {
+  draft = quick;
+  sculpture(source, $('demo').value, yaw, tilt, quick);
+  useSource($('demo').value);
+  if (quick) {
+    // Paint in this frame so subsequent pointer events cannot starve the preview.
+    cancelAnimationFrame(pending);
+    render();
+  }
+}
+function endTurn() {
+  cancelAnimationFrame(turnId);
+  turnId = null;
+  drag = null;
+  frame.classList.remove('turning');
+  if (draft) pose();
+}
+function example() {
+  ++request;
+  draft = false;
+  endTurn();
+  model = true;
+  yaw = tilt = 0;
+  pose();
+}
+frame.onpointerdown = e => {
+  if (!model || !source.hidden || e.button !== 0 || drag) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw, tilt };
+  frame.setPointerCapture(e.pointerId);
+  frame.classList.add('turning');
+};
+frame.onpointermove = e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const scale = Math.PI / Math.min(frame.clientWidth, frame.clientHeight);
+  yaw = drag.yaw + (e.clientX - drag.x) * scale;
+  tilt = drag.tilt - (e.clientY - drag.y) * scale;
+  if (!turnId) turnId = requestAnimationFrame(() => { turnId = null; pose(true); });
+};
+frame.onlostpointercapture = e => {
+  if (drag?.id !== e.pointerId) return;
+  draft = true;
+  endTurn();
+};
+frame.onkeydown = e => {
+  if (!model || !source.hidden || drag) return;
+  const step = Math.PI / 18;
+  switch (e.key) {
+    case 'ArrowLeft': yaw -= step; break;
+    case 'ArrowRight': yaw += step; break;
+    case 'ArrowUp': tilt += step; break;
+    case 'ArrowDown': tilt -= step; break;
+    case 'Home': yaw = tilt = 0; break;
+    default: return;
+  }
+  e.preventDefault();
+  pose();
+};
+$('split').oninput = () => {
+  const part = $('split').value + '%';
+  frame.style.setProperty('--split', part);
+  $('split').setAttribute('aria-valuetext', part + ' original');
+};
+$('split').oninput();
+
+async function load(file) {
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)) {
+    notify('Choose a PNG, JPEG, WebP, GIF or AVIF file.');
+    return;
+  }
+  const ticket = ++request;
+  try {
+    const image = await createImageBitmap(file);
+    if (request !== ticket) { image.close(); return; }
+    const ratio = Math.min(1, 4096 / Math.max(image.width, image.height),
+      Math.sqrt(12000000 / (image.width * image.height)));
+    draft = false;
+    endTurn();
+    model = false;
+    source.width = Math.max(1, Math.floor(image.width * ratio));
+    source.height = Math.max(1, Math.floor(image.height * ratio));
+    const s = source.getContext('2d');
+    s.fillStyle = '#000';
+    s.fillRect(0, 0, source.width, source.height);
+    s.drawImage(image, 0, 0, source.width, source.height);
+    image.close();
+    $('custom').textContent = file.name;
+    $('demo').selectedIndex = 3;
+    $('size').value = Math.max(1, Math.round(Math.max(source.width, source.height) / 420));
+    useSource(file.name.replace(/\.[^.]+$/, ''));
+    if (ratio < 1) notify('Resized to ' + $('dims').textContent);
+  } catch {
+    if (request === ticket) notify('Could not read that image.');
+  }
+}
+
+for (const [title, ink, paper] of palette) {
+  const button = document.createElement('button');
+  button.style.background = 'linear-gradient(125deg,' + ink + ' 50%,' + paper + ' 50%)';
+  button.title = title;
+  button.setAttribute('aria-label', title + ' palette');
+  button.onclick = () => {
+    $('ink').value = ink;
+    $('paper').value = paper;
+    update(false);
+  };
+  $('presets').append(button);
+}
+for (const radio of methods) {
+  const canvas = radio.nextElementSibling;
+  canvas.width = 44;
+  canvas.height = 26;
+  const sample = Uint8Array.from({ length: 44 * 26 }, (_, i) => (i % 44) * 5.9);
+  const dots = Inkscreen.dither(sample, 44, { method: radio.value });
+  const tile = canvas.getContext('2d');
+  dots.forEach((v, i) => {
+    tile.fillStyle = v ? '#e5e6e1' : '#30312f';
+    tile.fillRect(i % 44, Math.floor(i / 44), 1, 1);
+  });
+  radio.onchange = () => update();
+}
+for (const input of ranges) input.oninput = () => update();
+$('ink').oninput = $('paper').oninput = () => update(false);
+$('swap').onclick = () => {
+  [$('ink').value, $('paper').value] = [$('paper').value, $('ink').value];
+  update(false);
+};
+$('compare').onclick = () => {
+  endTurn();
+  showOriginal(source.hidden);
+};
+$('reset').onclick = () => {
+  for (const range of ranges) range.value = range.defaultValue;
+  methods[0].checked = true;
+  $('ink').value = $('ink').defaultValue;
+  $('paper').value = $('paper').defaultValue;
+  if (model) example();
+  else update();
+};
+$('save').onclick = () => {
+  endTurn();
+  if (pending) { cancelAnimationFrame(pending); render(); }
+  const filename = name + '-inkscreen.png';
+  view.toBlob(blob => {
+    if (!blob) return notify('Export failed.');
+    const anchor = document.createElement('a');
+    anchor.download = filename;
+    anchor.href = URL.createObjectURL(blob);
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(anchor.href), 30000);
+  });
+};
+
+$('demo').onchange = example;
+$('open').onclick = () => $('file').click();
+$('file').onchange = event => {
+  load(event.target.files[0]);
+  event.target.value = '';
+};
+document.ondragover = event => {
+  event.preventDefault();
+  $('stage').classList.add('dragging');
+};
+document.ondragleave = () => $('stage').classList.remove('dragging');
+document.ondrop = event => {
+  event.preventDefault();
+  $('stage').classList.remove('dragging');
+  load(event.dataTransfer.files[0]);
+};
+document.onpaste = event => load(event.clipboardData.files[0]);
+example();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,949 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meshloom · Mesh gradient studio</title>
+  <meta name="description" content="Turn a photo into a mesh gradient. Pull colors into shape and save recipes, PNG or CSS entirely offline.">
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #111113;
+  --panel: #1b1b1e;
+  --rule: #303034;
+  --mute: #a7a7b0;
+  --gap: clamp(18px, 2vw, 36px);
+  font: 14px/1.35 "Helvetica Neue", Arial, sans-serif;
+  color: #f5f5f7;
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+body { margin: auto; max-width: 1620px; padding: 0 clamp(20px, 3.2vw, 54px) }
+button, input, select, textarea { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0 }
+button, select, [type=color], [type=range] { cursor: pointer }
+button, h1, nav, header, .heading, .size, .resolution, footer { display: flex; align-items: center }
+header, footer, .heading, .size { justify-content: space-between }
+h1, h2, p { margin: 0 }
+header { padding: 21px 0; border-bottom: 1px solid var(--rule) }
+h1 { font-size: 24px; font-weight: 600; letter-spacing: -1.15px; gap: 10px }
+h2 { font-size: 15px; font-weight: 600; letter-spacing: -.3px }
+svg:not(.logo) { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
+.icons { position: absolute; visibility: hidden }
+.logo { width: 37px; height: 37px }
+nav { gap: 4px }
+button { min-width: 34px; min-height: 34px; justify-content: center; gap: 8px; border-radius: 9px; font-size: 13px; font-weight: 500; transition: background .12s }
+button:enabled:hover, button[aria-pressed=true]:not(.pin) { background: #313136 }
+button:disabled { opacity: .35; cursor: default }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #bba8ff; outline-offset: 3px }
+#redo svg { transform: scaleX(-1) }
+.divider { width: 1px; height: 19px; background: var(--rule); margin: 0 9px }
+.primary, .outline { padding: 0 15px; height: 39px; margin-left: 8px; font-weight: 600 }
+.primary { color: #17171a; background: #f4f4f5; gap: 4px }
+.primary svg { margin-right: 4px }
+.primary:enabled:hover { background: #d7cdff }
+.outline { border: 1px solid #3c3c42 }
+main { margin: var(--gap) 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(264px, 22vw, 320px); gap: 20px var(--gap); align-items: start }
+#surface { position: relative; aspect-ratio: 8/5; border-radius: 15px; isolation: isolate; background: #202024 }
+canvas { display: block; width: 100%; height: auto; border-radius: inherit }
+#pins { position: absolute; inset: 0; border-radius: inherit }
+.pin { position: absolute; width: 38px; height: 38px; transform: translate(-50%,-50%); touch-action: none; border-radius: 50%; cursor: grab; padding: 0 }
+.pin:enabled:hover, .pin:focus-visible, .pin.pick { background: transparent }
+.pin::before { content: ''; width: 17px; height: 17px; border-radius: 50%; background: var(--color); border: 2px solid white; box-shadow: 0 1px 5px #0005, inset 0 0 0 1px #0002 }
+.pin.pick, .pin:hover, .pin:focus-visible { z-index: 1 }
+.pin.pick::before, .pin:hover::before, .pin:focus-visible::before { box-shadow: 0 0 0 3px #16162255, 0 0 0 4px #fff, 0 2px 6px 3px #0004 }
+.pin:active { cursor: grabbing }
+aside { grid-column: 2; grid-row: 1/3; background: var(--panel); border: 1px solid var(--rule); border-radius: 15px }
+.section { padding: 19px 21px }
+.section + .section { border-top: 1px solid var(--rule) }
+#count { font: 12px monospace; background: #333338; color: #d8d8dd; padding: 2px 6px; border-radius: 6px; margin-left: 5px }
+#add { border: 1px solid #3e3e44; min-width: 29px; min-height: 29px; border-radius: 7px }
+#add svg { width: 16px }
+#colors { margin: 12px -7px -5px; display: grid; gap: 2px }
+.stop { display: grid; align-items: center; grid-template-columns: 26px 1fr auto; gap: 13px; padding: 5px 6px; border: 1px solid transparent; border-radius: 9px; cursor: pointer }
+.stop:hover { background: #222226 }
+.stop.pick { background: #2a2a2e; border-color: #44444b }
+.stop button { color: var(--mute); min-width: 29px; min-height: 28px }
+.stop button:hover { color: white }
+.stop svg { width: 15px }
+.hex { font: 13px monospace; width: 100%; max-width: 82px; text-transform: uppercase; letter-spacing: .3px }
+.hex:invalid { color: #ff918c }
+input[type=color] { width: 26px; height: 26px; background: var(--color); border-radius: 6px; box-shadow: inset 0 0 0 1px #fff2 }
+input[type=color]::-webkit-color-swatch-wrapper { padding: 0 }
+input[type=color]::-webkit-color-swatch { border: none; border-radius: inherit }
+input[type=color]::-moz-color-swatch { border: none; border-radius: inherit }
+.sliders { display: grid; gap: 17px }
+.sliders label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; font-size: 13px; color: #d6d6db }
+output { justify-self: end; color: var(--mute); font: 12px monospace }
+[type=range] { appearance: none; grid-column: 1/-1; width: 100%; height: 14px; background: linear-gradient(90deg, #f3f3f4 var(--value), #414147 var(--value)) no-repeat center / 100% 3px }
+[type=range]::-webkit-slider-thumb { appearance: none; background: white; width: 13px; height: 13px; border-radius: 50% }
+[type=range]::-moz-range-thumb { background: white; width: 13px; height: 13px; border: none; border-radius: 50% }
+.size { font-size: 13px; color: #dfdfe3 }
+.resolution { position: relative }
+.resolution svg { position: absolute; pointer-events: none; left: 10px; color: var(--mute); width: 15px }
+.resolution svg:last-child { left: auto; right: 8px }
+select { appearance: none; background: #242428; border: 1px solid #38383e; border-radius: 7px; padding: 9px 28px 9px 34px; font-size: 12px }
+#shuffle { padding: 0 8px; margin-right: -8px; color: #c5c5ce }
+#shuffle svg { width: 16px }
+#gallery { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 13px; margin-top: 10px }
+.swatch { display: grid; gap: 10px; justify-content: stretch; text-align: left; color: #b7b7c1; font-size: 12px }
+.swatch canvas { width: 100%; aspect-ratio: 2/1; border-radius: 8px }
+.swatch:enabled:hover, .swatch.current { color: white; background: transparent }
+.swatch.current canvas { outline: 1.5px solid white; outline-offset: 3px }
+.swatch:hover canvas { outline: 1px solid #adadb5; outline-offset: 3px }
+footer { border-top: 1px solid var(--rule); padding: 18px 0; color: var(--mute); font-size: 12px; gap: 8px; flex-wrap: wrap }
+dialog { width: min(440px,93vw); padding: 22px; border: 1px solid #38383e; border-radius: 14px; background: var(--panel); color: inherit }
+dialog::backdrop { background: #000a }
+dialog p { color: #c8c8d0; line-height: 1.5; margin: 12px 0 18px }
+dialog button.primary { margin: auto 0 auto auto }
+#sample { height: 145px; border-radius: 9px }
+textarea { width: 100%; height: 130px; font: 12px/1.5 monospace; background: var(--bg); border-radius: 8px; padding: 12px; margin: 14px 0; resize: vertical }
+#status:not(:empty) { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 11px 18px; background: white; color: #18181c; border-radius: 9px; box-shadow: 0 4px 18px #0005; z-index: 2 }
+@media (max-width: 1040px) {
+  main { grid-template-rows: auto 1fr }
+  #gallery { grid-template-columns: repeat(3,minmax(0,1fr)) }
+  .section { padding: 15px 16px }
+}
+@media (max-width: 800px) {
+  body { padding: 0 16px }
+  header { padding: 14px 0 }
+  main { grid-template-columns: 1fr; grid-template-rows: auto; gap: 18px }
+  aside { grid-column: 1; grid-row: 3; display: grid; grid-template-columns: 1fr 1fr }
+  aside .section:first-child { grid-row: 1/3 }
+  .section + .section { border: none; border-left: 1px solid var(--rule) }
+  #gallery { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px }
+  .primary, .outline { padding: 0 11px; margin-left: 4px }
+  .divider { display: none }
+}
+@media (max-width: 580px) {
+  h1 { font-size: 20px; gap: 6px }
+  .logo { width: 29px }
+  #download span, #download svg, #css svg { display: none }
+  header nav { gap: 1px }
+  nav button { min-width: 29px }
+  .primary, .outline { height: 34px; padding: 0 9px; font-size: 12px }
+  #gallery { grid-template-columns: repeat(3,minmax(0,1fr)); row-gap: 13px }
+  .swatch { gap: 7px }
+  .swatch canvas { aspect-ratio: 2.45/1 }
+  aside { display: block }
+  .section + .section { border-left: none; border-top: 1px solid var(--rule) }
+  .pin::before { width: 13px; height: 13px }
+  .size { font-size: 14px }
+}
+@media (max-width: 364px) {
+  h1 { font-size: 18px }
+  .logo { display: none }
+}
+
+/* Import and direct manipulation */
+.files { display: flex; margin: 0 auto 0 24px; padding-left: 18px; border-left: 1px solid var(--rule); gap: 3px }
+.files button { padding: 0 10px; gap: 0; color: #d3d3d9 }
+.files svg { margin-right: 7px }
+.files span { white-space: pre }
+#trace { color: #eee8ff }
+#trace svg { color: #c1a8ff }
+#pins { cursor: grab; touch-action: pinch-zoom }
+#pins:active { cursor: grabbing }
+#grip {
+  position: absolute; z-index: 3; pointer-events: none;
+  width: 23%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%,-50%);
+  background: radial-gradient(circle, #fff 2px, #0002 3px, #fff0 55%, #fff2 100%);
+  border: 1px dashed #fffc;
+}
+#surface:has(#grip:not([hidden])) { overflow: clip }
+#drop:not([hidden]) {
+  position: absolute; z-index: 5; inset: 0; border-radius: inherit; outline: 2px dashed white; outline-offset: -10px;
+  pointer-events: none; background: #07060e70; display: grid; place-items: center;
+}
+#drop span { background: var(--bg); padding: 12px 18px; border-radius: 12px; font-size: 15px }
+#status:not(:empty) { z-index: 6; width: max-content; max-width: 90vw; text-align: center; pointer-events: none }
+.pin::before { transition: transform .14s cubic-bezier(.15,.83,.3,1.3) }
+.pin:active::before { transform: scale(1.35) }
+.pin:active::after {
+  content: attr(data-color); position: absolute; pointer-events: none; bottom: 104%; background: #17171ce8;
+  color: #fff; padding: 5px 8px; border-radius: 6px; font: 12px monospace; box-shadow: 0 1px 5px #0001;
+}
+@media (max-width: 1080px) {
+  .files { margin-left: 12px; padding-left: 10px; gap: 0 }
+  .files button { padding: 0 8px }
+  .files span { display: none }
+}
+@media (max-width: 880px) {
+  header { flex-wrap: wrap; row-gap: 12px; padding-bottom: 10px }
+  .files { order: 2; flex: 0 0 100%; margin: 0; padding: 0; border: 0; gap: 8px }
+  .files button { background: var(--panel); min-height: 36px; border-radius: 8px; flex: 1 }
+  .files span { display: inline }
+}
+@media (max-width: 460px) {
+  .files { gap: 5px }
+  .files button { font-size: 12px; padding: 0 5px; flex: 1 1 auto }
+  .files svg { width: 16px; margin-right: 5px }
+  .files #open span { display: none }
+}
+@media (max-width: 370px) {
+  .files #save span { display: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  button, .pin::before { transition: none }
+  .pin:active::before { transform: none }
+}
+</style>
+  
+  
+</head>
+<body>
+  <svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 17 4-3 3 2 6-6 5 5"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 19V5a1 1 0 0 1 1-1h5l3 3h7a1 1 0 0 1 1 1v3M3 19l3-8h16l-3 8Z"/></symbol>
+    <symbol id="i-disk" viewBox="0 0 24 24"><path d="M4 3h13l4 4v13a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm4 0v6h7V3M7 21v-7h10v7"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M4 10h10a6 6 0 0 1 0 12h-2M9 5l-5 5 5 5" transform="translate(0,-2)"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.1"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="i-remove" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="i-mix" viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2q2 0 4-3m6-7q2-2 4-2h2m-4-4 4 4-4 4"/></symbol>
+    <symbol id="i-size" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+  <header>
+    <h1>
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <g transform="rotate(-32 20 20)" fill="none" stroke="currentColor" stroke-width="2.2">
+          <ellipse cx="11" cy="20" rx="6" ry="15"/>
+          <ellipse cx="17" cy="20" rx="6" ry="18"/>
+          <ellipse cx="23" cy="20" rx="6" ry="18"/>
+          <ellipse cx="29" cy="20" rx="6" ry="15"/>
+        </g>
+      </svg>
+      Meshloom
+    </h1>
+    <div class="files" role="group" aria-label="Design files">
+      <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
+      <input id="recipeFile" type="file" accept=".json,application/json" hidden>
+      <button id="trace" title="Trace a photo into color points"><svg><use href="#i-image"/></svg>Trace image</button>
+      <button id="open" title="Open a Meshloom JSON recipe"><svg><use href="#i-folder"/></svg>Open<span> recipe</span></button>
+      <button id="save" title="Save an editable JSON recipe"><svg><use href="#i-disk"/></svg>Save<span> recipe</span></button>
+    </div>
+    <nav aria-label="Studio controls">
+      <button id="undo" aria-label="Undo" title="Undo (Ctrl or Cmd + Z)" disabled><svg><use href="#i-undo"/></svg></button>
+      <button id="redo" aria-label="Redo" title="Redo (Ctrl or Cmd + Shift + Z)" disabled><svg><use href="#i-undo"/></svg></button>
+      <span class="divider"></span>
+      <button id="preview" title="Hide points (H)" aria-label="Hide points" aria-pressed="false"><svg><use href="#i-eye"/></svg></button>
+      <button id="css" class="outline" aria-label="Export CSS" title="Export CSS"><svg><use href="#i-code"/></svg>CSS</button>
+      <button id="download" class="primary" aria-label="Export PNG"><svg><use href="#i-save"/></svg><span>Export</span> PNG</button>
+    </nav>
+  </header>
+  <main>
+    <section id="surface" aria-label="Gradient canvas">
+      <canvas id="art" width="1280" height="800" aria-label="Mesh gradient preview"></canvas>
+      <div id="pins" aria-label="Color points" title="Drag the field to bend nearby colors. Double-click to add a point."></div>
+      <div id="grip" hidden></div>
+      <div id="drop" hidden><span>Drop an image or recipe</span></div>
+    </section>
+    <aside aria-label="Properties">
+      <div class="section">
+        <div class="heading">
+          <h2>Color points <span id="count"></span></h2>
+          <button id="add" title="Add color point" aria-label="Add color point"><svg><use href="#i-plus"/></svg></button>
+        </div>
+        <div id="colors"></div>
+      </div>
+      <div class="section sliders">
+        <h2>Texture</h2>
+        <label>Blend <output for="blend"></output><input type="range" id="blend"></label>
+        <label>Flow <output for="flow"></output><input type="range" id="flow"></label>
+        <label>Grain <output for="grain"></output><input type="range" id="grain"></label>
+      </div>
+      <div class="section size">
+        <label for="resolution">PNG size</label>
+        <div class="resolution">
+          <svg><use href="#i-size"/></svg>
+          <select id="resolution">
+            <option value="1280">1280 × 800</option>
+            <option value="1920">1920 × 1200</option>
+            <option value="2560" selected>2560 × 1600</option>
+            <option value="3840">3840 × 2400</option>
+          </select>
+          <svg><use href="#i-down"/></svg>
+        </div>
+      </div>
+    </aside>
+    <section id="presets">
+      <div class="heading">
+        <h2>Presets</h2>
+        <button id="shuffle"><svg><use href="#i-mix"/></svg>Shuffle colors</button>
+      </div>
+      <div id="gallery"></div>
+    </section>
+  </main>
+  <footer>
+    <span>Drag the field to pull nearby colors · Double-click to add a point</span>
+    <span>Drop an image or recipe · H to hide points</span>
+  </footer>
+  <dialog aria-labelledby="cssTitle">
+    <div class="heading">
+      <h2 id="cssTitle">Export CSS</h2>
+      <button id="close" aria-label="Close dialog"><svg><use href="#i-remove"/></svg></button>
+    </div>
+    <p>These editable gradients approximate the colors and positions. Export a PNG to keep the exact blend, flow and grain.</p>
+    <div id="sample"></div>
+    <textarea id="code" readonly aria-label="CSS background"></textarea>
+    <button id="copy" class="primary">Copy CSS</button>
+  </dialog>
+  <div id="status" role="status"></div>
+
+
+<script>
+/*
+ * Meshloom's renderer. No DOM access until render() is called.
+ * All coordinates are fractions of the frame. Color strings use #RRGGBB.
+ */
+const Meshloom = (() => {
+  const tau = 2 * Math.PI;
+  const presets = [
+    ["Afterglow", 18, 88, 14, [
+      [0.14, 0.21, "#170250"], [0.58, 0.13, "#643CFF"],
+      [0.35, 0.55, "#FF8EB9"], [0.82, 0.41, "#FF4717"],
+      [0.64, 0.79, "#FFDA92"], [0.19, 0.84, "#4925FD"]
+    ]],
+    ["Glacier", 54, 51, 11, [
+      [0.17, 0.21, "#001956"], [0.66, 0.18, "#75EDF5"],
+      [0.31, 0.56, "#80ADFF"], [0.79, 0.71, "#FAFFDF"],
+      [0.53, 0.83, "#295EFF"]
+    ]],
+    ["Orchard", 39, 68, 23, [
+      [0.17, 0.24, "#052E22"], [0.57, 0.22, "#AADC15"],
+      [0.85, 0.74, "#FFEAA6"], [0.29, 0.61, "#159669"],
+      [0.5, 0.89, "#022D2D"]
+    ]],
+    ["Saffron", 40, 47, 21, [
+      [0.15, 0.15, "#4C031C"], [0.23, 0.72, "#FF350C"],
+      [0.47, 0.48, "#FF8D18"], [0.68, 0.18, "#EC1B05"],
+      [0.83, 0.69, "#FFF2A6"]
+    ]],
+    ["Iris", 53, 75, 12, [
+      [0.25, 0.84, "#13012C"], [0.75, 0.26, "#E4D9FF"],
+      [0.17, 0.3, "#742DD3"], [0.52, 0.63, "#DA75ED"],
+      [0.8, 0.85, "#250393"]
+    ]],
+    ["Silver", 30, 78, 20, [
+      [0.24, 0.17, "#EAE9E4"], [0.16, 0.77, "#171719"],
+      [0.52, 0.4, "#2A2A30"], [0.78, 0.1, "#929398"],
+      [0.67, 0.75, "#E0E2E2"], [0.92, 0.77, "#08080D"]
+    ]]
+  ].map(([name, blend, flow, grain, points]) => ({
+    name, blend, flow, grain,
+    points: points.map(([x, y, color]) => ({x, y, color}))
+  }));
+
+  const rgb = color => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16));
+
+  /** Compile a mesh to a sampler. Reuse an optional output buffer for hot loops. */
+  function sampler({points, blend, flow}) {
+    // Deform both sample positions and pin positions in the same smooth field.
+    function warpX(x, y) {
+      return x + flow * (.0013 * Math.sin(tau * (y * .83 + x * .26))
+        + .00034 * Math.cos(tau * (x * .79 - y * .43)));
+    }
+
+    function warpY(x, y) {
+      return y + flow * (.004 * Math.cos(tau * (x * .79 - y * .41))
+        + .00094 * Math.sin(tau * (x * 1.77 + y * .51)));
+    }
+
+    const pins = points.map(({x, y, color}) =>
+      [warpX(x, y), warpY(x, y), ...rgb(color)]);
+    const falloff = 1 / Math.pow(.093 + blend * .004, 2);
+
+    return function sample(x, y, out = [0, 0, 0]) {
+      const u = warpX(x, y), v = warpY(x, y);
+      let r = 0, g = 0, b = 0, sum = 0;
+      for (const pin of pins) {
+        const dx = (u - pin[0]) * 1.12, dy = v - pin[1];
+        const weight = Math.exp(-falloff * (dx * dx + dy * dy));
+        r += pin[2] * weight;
+        g += pin[3] * weight;
+        b += pin[4] * weight;
+        sum += weight;
+      }
+      out[0] = r / sum; out[1] = g / sum; out[2] = b / sum;
+      return out;
+    };
+  }
+
+  /** Render into an existing canvas, using a coarse field and full-res grain. */
+  function render(canvas, mesh, quality = 640) {
+    const {width, height} = canvas;
+    const field = document.createElement('canvas');
+    field.width = Math.min(quality, width);
+    field.height = Math.max(1, Math.round(height * field.width / width));
+    const grid = field.getContext('2d');
+    const base = grid.createImageData(field.width, field.height);
+    const sample = sampler(mesh);
+    const pixel = [0, 0, 0];
+    let index = 0;
+    for (let y = 0; y < field.height; y++) {
+      for (let x = 0; x < field.width; x++) {
+        sample((x + .5) / field.width, (y + .5) / field.height, pixel);
+        base.data[index++] = pixel[0];
+        base.data[index++] = pixel[1];
+        base.data[index++] = pixel[2];
+        base.data[index++] = 255;
+      }
+    }
+    grid.putImageData(base, 0, 0);
+    const ctx = canvas.getContext('2d', {willReadFrequently: true});
+    ctx.drawImage(field, 0, 0, width, height);
+
+    if (mesh.grain === 0) return;
+    const frame = ctx.getImageData(0, 0, width, height);
+    const data = frame.data;
+    let seed = 724123; // Fixed seed prevents grain from flickering during a drag.
+    for (let i = 0; i < data.length; i += 4) {
+      seed = Math.imul(1664525, seed) + 1013904223 | 0;
+      const noise = seed / 4294967296 * mesh.grain * 1.85;
+      data[i] += noise;
+      data[i + 1] += noise;
+      data[i + 2] += noise;
+    }
+    ctx.putImageData(frame, 0, 0);
+  }
+
+  /** Compact, editable CSS approximation. Browser gradients cannot model flow or grain. */
+  function css(mesh) {
+    const field = sampler(mesh);
+    const width = Math.round(30 + mesh.blend * .45);
+    const percent = n => +(n * 100).toFixed(2) + '%';
+    const layers = mesh.points.map(({x, y, color}) =>
+      'radial-gradient(ellipse ' + width + '% ' + width + '% at ' +
+      percent(x) + ' ' + percent(y) + ', ' + color + ', ' + color + '00)');
+    const line = [0, .5, 1].map(x =>
+      'rgb(' + field(x, .5).map(Math.round).join(' ') + ')');
+    layers.push('linear-gradient(90deg, ' + line.join(', ') + ')');
+    return 'background:\n  ' + layers.join(',\n  ') + ';';
+  }
+
+  // Recipes carry numbers and hex colors only. Reconstruct the shape explicitly
+  // so an imported document cannot introduce URLs, filenames or extra fields.
+  function decodeRecipe(source) {
+    const fail = () => { throw new Error('Invalid Meshloom recipe'); };
+    const exact = (obj, keys) => obj && typeof obj === 'object' &&
+      Object.keys(obj).length === keys.length && keys.every(key => Object.hasOwn(obj, key));
+    const coord = n => Number.isFinite(n) && n >= 0 && n <= 1;
+    if (typeof source !== 'string' || source.length > 8192) fail();
+    let data;
+    try { data = JSON.parse(source); } catch { fail(); }
+    if (!exact(data, ['version', 'blend', 'flow', 'grain', 'points']) || data.version !== 1) fail();
+    const {blend, flow, grain, points} = data;
+    if (![blend, flow, grain].every(n => Number.isInteger(n) && n >= 0 && n <= 100)) fail();
+    if (!Array.isArray(points) || points.length < 2 || points.length > 9) fail();
+    return {blend, flow, grain, points: points.map(point => {
+      if (!exact(point, ['x', 'y', 'color'])) fail();
+      const {x, y, color} = point;
+      if (!coord(x) || !coord(y) || typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) fail();
+      return {x, y, color: color.toUpperCase()};
+    })};
+  }
+
+  function encodeRecipe({blend, flow, grain, points}) {
+    const recipe = {version: 1, blend, flow, grain, points: points.map(({x, y, color}) => ({x, y, color}))};
+    const parsed = decodeRecipe(JSON.stringify(recipe));
+    return JSON.stringify({version: 1, ...parsed});
+  }
+
+  /**
+   * Trace a small RGBA raster into editable pins. Position contributes to the
+   * distance metric, so the sky and its reflection can become separate points.
+   */
+  function trace({data, width, height}, count = 6) {
+    if (!Number.isInteger(count) || count < 2 || count > 9 ||
+        !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
+        width * height > 65536 || data.length !== width * height * 4) {
+      throw new Error('Use 2 to 9 pins and at most 65,536 pixels');
+    }
+    const pixels = [];
+    for (let i = 0; i < width * height; i++) {
+      const offset = i * 4;
+      const opacity = data[offset + 3] / 255;
+      if (opacity < .04) continue;
+      pixels.push([(i % width + .5) / width, (Math.floor(i / width) + .5) / height,
+        data[offset], data[offset + 1], data[offset + 2], opacity]);
+    }
+    if (!pixels.length) throw new Error('No visible pixels');
+    const distance = (a, b) => 50000 * (a[0] - b[0]) ** 2 + 30000 * (a[1] - b[1]) ** 2
+      + .8 * (a[2] - b[2]) ** 2 + 1.3 * (a[3] - b[3]) ** 2 + .9 * (a[4] - b[4]) ** 2;
+
+    // Deterministic farthest-point seeding, followed by alpha-weighted Lloyd iterations.
+    let centers = [pixels[Math.floor(pixels.length / 2)]];
+    const nearest = new Float64Array(pixels.length).fill(Infinity);
+    while (centers.length < Math.min(pixels.length, count)) {
+      let best = -1, index;
+      const latest = centers[centers.length - 1];
+      for (let i = 0; i < pixels.length; i++) {
+        nearest[i] = Math.min(nearest[i], distance(pixels[i], latest) * pixels[i][5]);
+        if (nearest[i] > best) { best = nearest[i]; index = i; }
+      }
+      centers.push(pixels[index]);
+    }
+    for (let pass = 0; pass < 9; pass++) {
+      const sums = centers.map(() => [0, 0, 0, 0, 0, 0]);
+      for (const p of pixels) {
+        let winner = 0, best = Infinity;
+        for (let i = 0; i < centers.length; i++) {
+          const d = distance(p, centers[i]);
+          if (d < best) { best = d; winner = i; }
+        }
+        const sum = sums[winner];
+        for (let j = 0; j < 5; j++) sum[j] += p[j] * p[5];
+        sum[5] += p[5];
+      }
+      centers = sums.map((sum, i) => sum[5]
+        ? sum.slice(0, 5).map(value => value / sum[5]) : centers[i]);
+    }
+    const interior = n => Math.max(.05, Math.min(.95, +n.toFixed(5)));
+    const pins = centers.map(([x, y, ...channels]) => ({
+      x: interior(x), y: interior(y),
+      color: '#' + channels.slice(0, 3).map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase()
+    }));
+    if (pins.length === 1) {
+      pins.push({...pins[0], x: pins[0].x < .5 ? .75 : .25});
+    }
+    return pins.sort((a, b) => a.y - b.y || a.x - b.x);
+  }
+
+  /** Move a neighborhood from its initial positions, independent of event frequency. */
+  function pull(points, origin, dx, dy) {
+    const clamp = n => Math.max(.02, Math.min(.98, n));
+    return points.map(({x, y, color}) => {
+      const weight = Math.exp(-7 * ((x - origin.x) ** 2 + ((y - origin.y) * .625) ** 2));
+      return {x: clamp(x + dx * weight), y: clamp(y + dy * weight), color};
+    });
+  }
+
+  return {presets, sampler, render, css, encodeRecipe, decodeRecipe, trace, pull};
+
+})();
+
+if (typeof module !== 'undefined') module.exports = Meshloom;
+
+</script>
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const clone = obj => JSON.parse(JSON.stringify(obj));
+  const {presets, render, sampler, css} = Meshloom;
+  const sliders = ['blend', 'flow', 'grain'];
+  const hex = rgb => '#' + rgb.map(c => Math.round(c).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const clamp = value => Math.max(.02, Math.min(.98, value));
+  const limit = 9;
+  let mesh = clone(presets[0]);
+  let selected = 0;
+  let drag = null;
+
+  // Commit one snapshot per gesture, even if a slider emitted many input events.
+  let history = [JSON.stringify(mesh)], step = 0;
+  function updateButtons() {
+    $('undo').disabled = step === 0;
+    $('redo').disabled = step === history.length - 1;
+  }
+  function commit() {
+    const snapshot = JSON.stringify(mesh);
+    if (history[step] === snapshot) return;
+    history = history.slice(0, step + 1);
+    history.push(snapshot);
+    if (history.length > 100) history.shift();
+    step = history.length - 1;
+    updateButtons();
+  }
+  function travel(delta) {
+    if (drag || !history[step + delta]) return;
+    step += delta;
+    mesh = JSON.parse(history[step]);
+    updateButtons();
+    build();
+  }
+  $('undo').onclick = () => travel(-1);
+  $('redo').onclick = () => travel(1);
+
+  let frame;
+  function paint(fast = false) {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const canvas = $('art');
+      const width = fast ? 576 : 1280;
+      if (canvas.width !== width) {
+        canvas.width = width;
+        canvas.height = width * 5 / 8;
+      }
+      render(canvas, mesh, fast ? 176 : 640);
+      const state = JSON.stringify(mesh);
+      [...$('gallery').children].forEach((el, i) => {
+        const current = state === JSON.stringify(presets[i]);
+        el.classList.toggle('current', current);
+        el.setAttribute('aria-current', String(current));
+      });
+    });
+  }
+
+  let messageTimer;
+  function notify(message) {
+    clearTimeout(messageTimer);
+    $('status').textContent = message;
+    messageTimer = setTimeout(() => $('status').textContent = '', 2000);
+  }
+  function showPins(visible) {
+    $('pins').hidden = !visible;
+    $('preview').setAttribute('aria-pressed', String(!visible));
+    $('preview').title = visible ? 'Hide points (H)' : 'Show points (H)';
+    $('preview').setAttribute('aria-label', visible ? 'Hide points' : 'Show points');
+  }
+  $('preview').onclick = () => showPins($('pins').hidden);
+  function choose(i) {
+    selected = i;
+    for (const id of ['pins', 'colors']) {
+      [...$(id).children].forEach((el, j) => el.classList.toggle('pick', j === i));
+    }
+  }
+
+  function pointer(e) {
+    const rect = $('surface').getBoundingClientRect();
+    return {x: clamp((e.clientX - rect.left) / rect.width),
+      y: clamp((e.clientY - rect.top) / rect.height)};
+  }
+  function updatePin(i) {
+    const pin = $('pins').children[i];
+    const {x, y, color} = mesh.points[i];
+    pin.dataset.color = color;
+    pin.style.left = x * 100 + '%';
+    pin.style.top = y * 100 + '%';
+    pin.style.setProperty('--color', color);
+    const label = 'Point ' + (i + 1) + ', ' + color + ', X ' +
+      Math.round(x * 100) + '%, Y ' + Math.round(y * 100) + '%';
+    pin.setAttribute('aria-label', label + '. Move with arrow keys. Press Enter to edit color.');
+    pin.title = label + ' · Drag or use arrows to move';
+  }
+  function add(pos) {
+    if (mesh.points.length >= limit) return;
+    // Sample the field before insertion so the extra point fits its surroundings.
+    const color = hex(sampler(mesh)(pos.x, pos.y));
+    mesh.points.push({...pos, color});
+    selected = mesh.points.length - 1;
+    commit(); build();
+    showPins(true);
+    $('pins').children[selected].focus({preventScroll: true});
+  }
+  $('add').onclick = () => {
+    // Place additions where they have room to move.
+    let best, max = 0;
+    for (let x = .15; x <= .91; x += .15) {
+      for (let y = .2; y <= .81; y += .2) {
+        const nearest = Math.min(...mesh.points.map(p => Math.hypot(p.x - x, p.y - y)));
+        if (nearest > max) { best = {x, y}; max = nearest; }
+      }
+    }
+    add(best);
+  };
+  $('pins').ondblclick = e => { if (e.target === $('pins')) add(pointer(e)); };
+  function remove(i) {
+    if (mesh.points.length <= 2) return;
+    mesh.points.splice(i, 1);
+    selected = Math.min(i, mesh.points.length - 1);
+    commit(); build();
+    $('colors').children[selected].querySelector('.hex').focus({preventScroll: true});
+  }
+
+  // Grabbing the space between pins pulls a neighborhood of the field.
+  // Compute displacements from the pointer-down snapshot to avoid drift.
+  const pins = $('pins');
+  function bend(initial, origin, dx, dy) {
+    Meshloom.pull(initial, origin, dx, dy).forEach(({x, y}, i) => {
+      Object.assign(mesh.points[i], {x, y});
+      updatePin(i);
+    });
+  }
+  pins.onpointerdown = e => {
+    if (e.target !== pins || drag || e.button !== 0) return;
+    pins.setPointerCapture(e.pointerId);
+    drag = {id: e.pointerId, initial: clone(mesh.points), start: pointer(e)};
+  };
+  pins.onpointermove = e => {
+    if (!drag?.initial || e.pointerId !== drag.id || e.target !== pins) return;
+    const pos = pointer(e);
+    const dx = pos.x - drag.start.x, dy = pos.y - drag.start.y;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) < .005) return;
+    drag.moved = true;
+    $('grip').hidden = false;
+    $('grip').style.left = pos.x * 100 + '%';
+    $('grip').style.top = pos.y * 100 + '%';
+    bend(drag.initial, drag.start, dx, dy);
+    paint(true);
+  };
+  pins.onlostpointercapture = e => {
+    if (!drag?.initial || e.pointerId !== drag.id || e.target !== pins) return;
+    drag = null;
+    $('grip').hidden = true;
+    commit(); paint();
+  };
+
+  function mountPoint(p, i) {
+    const pin = document.createElement('button');
+    pin.className = 'pin';
+    $('pins').append(pin);
+    updatePin(i);
+    pin.onfocus = () => choose(i);
+    pin.onpointerdown = e => {
+      if (drag || e.button !== 0) return;
+      choose(i);
+      pin.setPointerCapture(e.pointerId);
+      drag = {id: e.pointerId, start: pointer(e), x: p.x, y: p.y};
+    };
+    pin.onpointermove = e => {
+      if (drag?.id !== e.pointerId) return;
+      const pos = pointer(e);
+      p.x = clamp(pos.x - drag.start.x + drag.x);
+      p.y = clamp(pos.y - drag.start.y + drag.y);
+      updatePin(i); paint(true);
+    };
+    pin.onlostpointercapture = e => {
+      if (drag?.id !== e.pointerId) return;
+      drag = null;
+      commit(); paint();
+    };
+    pin.onkeydown = e => {
+      const diff = {ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowDown: [0,1], ArrowUp: [0,-1]}[e.key];
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(i); return; }
+      if (!diff) return;
+      e.preventDefault();
+      const delta = e.shiftKey ? .05 : .005;
+      if (e.altKey) {
+        bend(mesh.points, p, diff[0] * delta, diff[1] * delta);
+      } else {
+        p.x = clamp(p.x + diff[0] * delta);
+        p.y = clamp(p.y + diff[1] * delta);
+        updatePin(i);
+      }
+      commit(); paint();
+    };
+
+    const row = document.createElement('div');
+    row.className = 'stop';
+    row.innerHTML = '<input type="color"><input class="hex" maxlength="7" spellcheck="false" pattern="#?[a-fA-F0-9]{6}" required>' +
+      '<button><svg><use href="#i-remove"/></svg></button>';
+    const [picker, text, del] = row.children;
+    $('colors').append(row);
+    picker.setAttribute('aria-label', 'Pick color ' + (i + 1));
+    text.setAttribute('aria-label', 'Hex color ' + (i + 1));
+    del.setAttribute('aria-label', 'Remove point ' + (i + 1));
+    del.disabled = mesh.points.length <= 2;
+    del.onclick = () => remove(i);
+    picker.value = text.value = p.color;
+    picker.style.setProperty('--color', p.color);
+    row.onfocusin = () => choose(i);
+    row.onclick = e => { if (e.target === row) { choose(i); text.select(); } };
+    pin.onclick = e => { if (e.detail === 0) picker.click(); };
+    function recolor(value) {
+      p.color = value.toUpperCase();
+      picker.style.setProperty('--color', p.color);
+      updatePin(i); paint();
+    }
+    picker.oninput = () => { recolor(picker.value); text.value = p.color; };
+    picker.onchange = () => { picker.oninput(); commit(); };
+    text.oninput = () => {
+      if (!text.validity.valid) return;
+      recolor('#' + text.value.replace('#', ''));
+      picker.value = p.color;
+    };
+    text.onkeydown = e => { if (e.key === 'Enter') text.blur(); };
+    text.onblur = () => { text.value = p.color; commit(); };
+  }
+
+  function syncSlider(name) {
+    const slider = $(name);
+    slider.value = mesh[name];
+    slider.style.setProperty('--value', mesh[name] + '%');
+    slider.previousElementSibling.value = mesh[name] + '%';
+  }
+  sliders.forEach(name => {
+    $(name).oninput = e => { mesh[name] = +e.target.value; syncSlider(name); paint(true); };
+    $(name).onchange = () => { commit(); paint(); };
+  });
+  function build() {
+    drag = null;
+    $('grip').hidden = true;
+    $('pins').replaceChildren();
+    $('colors').replaceChildren();
+    mesh.points.forEach(mountPoint);
+    choose(Math.min(selected, mesh.points.length - 1));
+    sliders.forEach(syncSlider);
+    $('count').textContent = mesh.points.length;
+    $('add').disabled = mesh.points.length >= limit;
+    paint();
+  }
+
+  presets.forEach(preset => {
+    const button = document.createElement('button');
+    button.className = 'swatch';
+    const sample = document.createElement('canvas');
+    sample.width = 300; sample.height = 150;
+    render(sample, preset);
+    button.append(sample, preset.name);
+    button.onclick = () => { mesh = clone(preset); selected = 0; commit(); build(); };
+    $('gallery').append(button);
+  });
+  $('shuffle').onclick = () => {
+    const list = mesh.points;
+    // Sattolo shuffle ensures each point gets a different source index.
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * i);
+      [list[i].color, list[j].color] = [list[j].color, list[i].color];
+    }
+    commit(); build();
+  };
+
+  const dialog = document.querySelector('dialog');
+  $('css').onclick = () => {
+    const rule = css(mesh);
+    $('sample').style.cssText = rule;
+    $('code').value = rule;
+    $('copy').textContent = 'Copy CSS';
+    dialog.showModal();
+  };
+  $('close').onclick = () => dialog.close();
+  $('copy').onclick = async () => {
+    $('code').select();
+    try {
+      await navigator.clipboard.writeText($('code').value);
+      $('copy').textContent = 'Copied';
+    } catch {
+      $('copy').textContent = document.execCommand('copy') ? 'Copied' : 'Press Ctrl or Cmd + C';
+    }
+  };
+  function download(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  }
+  $('save').onclick = () => {
+    const recipe = Meshloom.encodeRecipe(mesh);
+    download(new Blob([recipe], {type: 'application/json'}), 'meshloom.json');
+    notify('Editable recipe saved');
+  };
+
+  async function traceImage(file, count) {
+    if (!['image/png', 'image/jpeg', 'image/webp', 'image/avif'].includes(file.type)) {
+      throw new Error('Unsupported image');
+    }
+    if (file.size > 24 * 1024 * 1024) throw new Error('Image too large');
+    // Downsample immediately. Neither the file nor the raster enters design history.
+    const bitmap = await createImageBitmap(file, {resizeWidth: 96, resizeHeight: 60, resizeQuality: 'high'});
+    const scratch = document.createElement('canvas');
+    scratch.width = 96; scratch.height = 60;
+    const ctx = scratch.getContext('2d');
+    try {
+      ctx.drawImage(bitmap, 0, 0, scratch.width, scratch.height);
+      return Meshloom.trace(ctx.getImageData(0, 0, scratch.width, scratch.height), count);
+    } finally {
+      bitmap.close();
+      scratch.width = 0;
+    }
+  }
+
+  let loadId = 0;
+  async function openDesign(file, kind) {
+    if (!file || dialog.open || drag) return;
+    const request = ++loadId;
+    const before = JSON.stringify(mesh);
+    const recipe = kind === 'recipe';
+    try {
+      let next;
+      if (recipe) {
+        if (file.size > 8192) throw new Error('Recipe too large');
+        const restored = Meshloom.decodeRecipe(await file.text());
+        const match = presets.find(preset =>
+          Meshloom.encodeRecipe(preset) === Meshloom.encodeRecipe(restored));
+        next = match ? clone(match) : {name: 'Recipe', ...restored};
+      } else {
+        notify('Sampling image…');
+        const points = await traceImage(file, mesh.points.length);
+        next = {name: 'Trace', blend: 32, flow: 12, grain: mesh.grain, points};
+      }
+      if (request !== loadId) return;
+      if (drag || before !== JSON.stringify(mesh)) return notify('Import paused. Reopen to replace recent edits.');
+      mesh = next;
+      selected = 0;
+      commit(); build(); showPins(true);
+      notify(recipe ? 'Recipe opened' : mesh.points.length + ' color points sampled');
+    } catch (error) {
+      if (request !== loadId) return;
+      if (error.message === 'No visible pixels') return notify('This image is transparent. Try another image.');
+      notify(recipe ? 'Choose a valid Meshloom JSON recipe (up to 8 KB).' :
+        'Choose a PNG, JPEG, WebP or AVIF image up to 24 MB.');
+    }
+  }
+  for (const [action, kind] of [['trace', 'image'], ['open', 'recipe']]) {
+    const field = $(kind + 'File');
+    $(action).onclick = () => field.click();
+    field.onchange = () => {
+      const file = field.files[0];
+      field.value = '';
+      openDesign(file, kind);
+    };
+  }
+  const fileDrag = e => e.dataTransfer?.types.includes('Files');
+  let depth = 0;
+  document.addEventListener('dragenter', e => {
+    if (!fileDrag(e)) return;
+    e.preventDefault();
+    depth++;
+    if (!dialog.open) $('drop').hidden = false;
+  });
+  document.addEventListener('dragleave', e => {
+    if (fileDrag(e) && --depth <= 0) { depth = 0; $('drop').hidden = true; }
+  });
+  document.addEventListener('dragover', e => {
+    if (!fileDrag(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = dialog.open ? 'none' : 'copy';
+  });
+  document.addEventListener('drop', e => {
+    e.preventDefault();
+    depth = 0; $('drop').hidden = true;
+    const files = e.dataTransfer.files;
+    if (files.length !== 1) return notify('Drop one image or recipe at a time.');
+    const file = files[0];
+    openDesign(file, /\.json$/i.test(file.name) || file.type === 'application/json' ? 'recipe' : 'image');
+  });
+
+  $('download').onclick = async () => {
+    $('download').disabled = true;
+    const image = document.createElement('canvas');
+    image.width = +$('resolution').value;
+    image.height = image.width * 5 / 8;
+    const state = clone(mesh);
+    try {
+      render(image, state, 960);
+      const file = await new Promise(resolve => image.toBlob(resolve, 'image/png'));
+      download(file, 'meshloom-' + state.name.toLowerCase() + '-' + image.width + '.png');
+      notify('PNG ready · ' + image.width + ' × ' + image.height);
+    } catch {
+      notify('Export failed. Try a smaller size.');
+    } finally { $('download').disabled = false; }
+  };
+
+  document.addEventListener('keydown', e => {
+    if (dialog.open || e.target.matches('input:not([type=range]), textarea, select')) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault(); travel(e.shiftKey ? 1 : -1);
+    } else if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      $('preview').click();
+    }
+  });
+  build();
+})();
+
+</script>
+</body>
+</html>

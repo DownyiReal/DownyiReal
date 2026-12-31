@@ -1,0 +1,1114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Beatcaps · Kinetic subtitles</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='%23b696ff' stroke-width='5' d='M4 10v12M12 2v28M20 6v20M28 10v12'/%3E%3C/svg%3E">
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #16161b;
+  --line: #33333b;
+  --purple: #c1a6ff;
+  --muted: #a7a5b1;
+  --accent: #ffe15c;
+  --mono: "SFMono-Regular", Consolas, monospace;
+  --pad: clamp(20px, 2.2vw, 37px);
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #faf9ff;
+  font: 15px Arial, sans-serif;
+  letter-spacing: -.02em;
+}
+button, input, textarea, a {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  margin: 0;
+}
+button, a {
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--line);
+  padding: 11px 15px;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 14px;
+}
+:focus-visible { outline: 3px solid #65d8ff; outline-offset: 3px }
+button:hover { border-color: #928ea3; background: #ffffff09 }
+button:disabled { opacity: .5; cursor: default }
+button:active { transform: scale(.98) }
+button.primary, a { background: var(--purple); border-color: var(--purple); color: #191325; text-decoration: none }
+.primary:hover, a:hover { background: #d6c3ff; border-color: #d6c3ff }
+svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; width: 18px; vertical-align: middle }
+header, h1, .actions, .row, .swatches, .player, .setting { display: flex; align-items: center }
+header, .row, .setting { justify-content: space-between }
+header { padding: 0 var(--pad); height: 82px; border-bottom: 1px solid var(--line) }
+.actions { gap: 10px }
+.actions svg { margin-right: 5px }
+h1, h2, h3 { margin: 0 }
+h1 { font-size: 32px; letter-spacing: -.065em; gap: 7px }
+h1 svg { width: 36px; stroke: var(--purple); stroke-width: 5 }
+h2 { font-size: 22px; letter-spacing: -.045em }
+h3, .setting { font-size: 15px; font-weight: 500 }
+main { display: grid; grid-template-columns: minmax(296px, 27%) 1fr minmax(280px, 25%); height: max(670px, calc(100dvh - 82px)) }
+aside, .captions, .stage { display: flex; flex-direction: column; min-height: 0; min-width: 0 }
+aside, .captions { padding: var(--pad); overflow: auto }
+.captions { border-right: 1px solid var(--line) }
+#count { font: 13px var(--mono); color: #c8c6ce; background: #2f2e35; padding: 4px 8px; border-radius: 7px; vertical-align: middle; margin-left: 5px }
+#add { padding: 0; width: 32px; height: 32px; font-size: 22px; font-weight: normal }
+#list { overflow-y: auto; margin: 21px -4px 12px; padding: 4px; scrollbar-width: thin }
+.cue { position: relative; border: 1px solid var(--line); margin-bottom: 10px; background: #1d1d23; border-radius: 12px }
+.cue:last-child { margin-bottom: 0 }
+.cue.active { background: #2e273f; border-color: var(--purple) }
+.cue.active small { color: var(--purple) }
+.cue button { border: none }
+.cue .select { text-align: left; width: 100%; padding: 17px 38px 17px 16px }
+.cue small { display: block; font: 12px var(--mono); color: var(--muted); line-height: 1.5 }
+.cue strong { font-weight: 500; display: block; font-size: 17px; line-height: 1.3; margin-top: 9px; white-space: pre-line; overflow-wrap: anywhere }
+.edit { position: absolute; top: 8px; right: 6px; color: var(--muted); padding: 8px }
+.edit:hover { color: white }
+.edit svg { width: 16px }
+p { line-height: 1.5; color: var(--muted) }
+.hint { color: var(--muted); font-size: 13px; margin: auto 0 0; padding-top: 14px; letter-spacing: -.01em }
+.stage {
+  align-items: center;
+  justify-content: center;
+  gap: 23px;
+  background: radial-gradient(ellipse at 50% 30%, #222129, #101014 73%);
+  padding: 24px;
+}
+canvas { width: auto; height: auto; max-width: 100%; max-height: calc(100% - 88px); border-radius: 13px; box-shadow: 0 8px 40px #0006; aspect-ratio: 9/16 }
+.controls { width: min(100%, 480px) }
+.player { gap: 17px }
+.timeline { flex: 1 }
+#play { background: #faf9ff; color: #16161b; border-radius: 50%; width: 40px; height: 40px; padding: 0; border: none }
+#play:hover { background: var(--purple) }
+#play svg { fill: currentColor; stroke: none; width: 20px }
+.readout { font: 12px var(--mono); text-align: center; color: var(--muted); padding-top: 4px }
+#current { color: white }
+aside { border-left: 1px solid var(--line) }
+.styles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin: 23px 0 26px }
+.styles button { padding: 14px 5px; background: #202027; font-size: 13px; color: #d1d0d8; font-weight: 500 }
+.styles b { display: block; font: 900 33px/43px Arial, sans-serif; color: white; margin-bottom: 6px; letter-spacing: -.065em }
+[data-style=pop] b { color: var(--accent); transform: rotate(-6deg); text-shadow: 0px 3px black }
+[data-style=marker] b { color: #101015; background: var(--accent); margin-inline: auto; width: 55px; border-radius: 5px }
+[data-style=type] b { font: bold 31px/43px var(--mono); letter-spacing: -.08em }
+[data-style=type] b::after { content: '|'; color: var(--accent); font-weight: 400 }
+[data-style=echo] b { text-shadow: 3px 3px #111, 6px 6px var(--accent) }
+.styles button:hover, .choices button:hover { border-color: #958cac }
+.styles button[aria-pressed=true], .choices button[aria-pressed=true] { border-color: var(--purple); background: #2e273f; color: #ede5ff }
+.swatches { gap: clamp(7px, .75vw, 12px) }
+.swatches button { width: 22px; height: 22px; border-radius: 50%; padding: 0; border: none }
+.swatches [aria-pressed=true] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px white }
+.setting { flex-wrap: wrap; margin-top: 25px }
+output { color: #dedce6; font: 13px var(--mono) }
+input[type=range] {
+  display: block;
+  width: 100%;
+  appearance: none;
+  background: linear-gradient(to right, var(--purple) var(--progress), #46434f var(--progress)) center / 100% 4px no-repeat;
+  height: 24px;
+  cursor: pointer;
+}
+.setting input { margin-top: 8px }
+input::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; background: var(--purple); border-radius: 50% }
+input::-moz-range-thumb { width: 15px; height: 15px; background: var(--purple); border: none; border-radius: 50% }
+aside > h3 { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 22px }
+.choices { display: flex; gap: 6px; margin-top: 15px }
+.choices button { font-size: 13px; flex: 1; padding-inline: 5px }
+dialog { background: #1d1d23; border: 1px solid #43424b; border-radius: 14px; padding: 24px; width: min(460px, 93vw) }
+dialog::backdrop { background: #080710b8 }
+dialog label, textarea { display: block; margin-top: 17px }
+input[type=text], textarea { width: 100%; padding: 10px; border-radius: 6px; background: #121218; border: 1px solid #484853; margin-top: 5px; font: 14px/1.5 var(--mono) }
+input[type=file], progress { margin-bottom: 14px; max-width: 100% }
+dialog .row { gap: 8px; margin-top: 18px }
+dialog button { padding: 11px 14px }
+#remove, [role=alert] { color: #ff9aab }
+@media (max-width: 940px) {
+  main { grid-template-columns: 44% 56%; height: auto }
+  .captions, .stage { height: max(565px, 77dvh) }
+  aside { grid-column: 1/-1; border: 0; border-top: 1px solid var(--line) }
+  .styles { grid-template-columns: repeat(4, 1fr) }
+}
+@media (max-width: 670px) {
+  header { height: 66px; padding-inline: 13px }
+  h1 { font-size: 24px; gap: 3px }
+  h1 svg { width: 25px }
+  .actions { gap: 5px }
+  .actions button { padding: 9px; font-size: 13px }
+  .actions span, .actions svg { display: none }
+  main { display: flex; flex-direction: column }
+  .stage { order: -1; height: max(400px, 57dvh); padding: 15px 20px; gap: 12px }
+  .captions { height: auto; border: 0; border-top: 1px solid var(--line) }
+  #list { max-height: 270px; margin-block: 9px 0 }
+  .cue .select { padding: 10px 38px 10px 13px }
+  .cue strong { margin-top: 3px }
+  .styles { gap: 5px }
+  .styles b { font-size: 28px }
+}
+@media (max-width: 355px) {
+  h1 svg { display: none }
+  .actions button { padding-inline: 7px }
+}
+.sync {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  column-gap: 8px;
+  padding-top: 8px;
+}
+.sync .hint, .wordsExport .hint { margin: 0; padding-top: 9px }
+.sync .hint { grid-column: 1 / -1 }
+#rhythm { color: var(--purple); border-color: #534565; background: #282334; min-height: 44px }
+#rhythm svg { margin-right: 5px; stroke-width: 2.4 }
+#rhythm:not(:disabled):hover { background: #372b49; border-color: var(--purple) }
+#guideButton { padding: 8px }
+#guideButton[aria-pressed=true] { color: var(--purple); border-color: var(--purple) }
+.wordsExport { margin-top: auto; padding-top: 20px }
+#split { width: 100%; color: #e8ddff }
+#split span { padding-left: 4px; color: var(--purple) }
+#rhythmDialog { width: min(515px, 94vw) }
+#rhythmClose { padding: 3px 9px; font-size: 20px; font-weight: normal }
+#rhythmWords { display: flex; flex-wrap: wrap; gap: 7px; padding: 10px 0; max-height: 25vh; overflow-y: auto }
+#rhythmWords button { font-size: 20px; letter-spacing: -.04em; max-width: 100%; overflow-wrap: anywhere; padding: 6px 11px }
+#rhythmWords button[aria-pressed=true] { color: var(--accent); background: #302d38; border-color: var(--accent) }
+#beatBar { position: relative; margin: 16px 0 8px; height: 24px; border-radius: 5px; overflow: hidden; background: #3a3746 }
+#beatProgress { width: 0; height: 100%; background: var(--purple) }
+#ticks { position: absolute; inset: 0 }
+#ticks i { position: absolute; width: 3px; height: 100%; background: #19161e }
+#ticks i.current { background: var(--accent) }
+#beatStart, #beatEnd, kbd { font: 13px var(--mono); color: #cecad9 }
+kbd { border: 1px solid #625e69; padding: 2px 6px; border-radius: 4px }
+#tap { display: block; width: 100%; border-color: var(--purple); font-size: 18px; background: #342949; margin-top: 22px; color: #e5daff; min-height: 58px; touch-action: manipulation; overflow-wrap: anywhere }
+#tap:active, #tap.pulse { background: var(--purple); color: #15151b }
+#beatStatus { font-size: 14px; min-height: 2.8em; margin: 11px 0 }
+#fineTune { margin: 10px 0 20px }
+#fineLabel { margin-top: 0; max-width: 70%; overflow-wrap: anywhere }
+#rhythmActions { gap: 8px }
+#rhythmActions button { flex: 1; padding-inline: 8px }
+@media (prefers-reduced-motion: no-preference) {
+  button, .cue { transition: transform .14s, background-color .14s, border-color .14s }
+  .styles button:hover { transform: translateY(-2px) }
+  #tap:active, #tap.pulse { transform: scale(.975) }
+}
+@media (max-width: 670px) {
+  #rhythmDialog { padding: 18px }
+  .sync { padding-top: 14px }
+}
+</style>
+  
+  
+  
+  
+</head>
+<body>
+  <header>
+    <h1>
+      <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 15v7m9-17v26m9-22v18m9-13v8"/></svg>
+      Beatcaps
+    </h1>
+    <div class="actions">
+      <button id="import">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 16v5h18v-5"/></svg>
+        Import<span> SRT</span>
+      </button>
+      <button id="save">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>
+        <span>Save </span>SRT
+      </button>
+      <button id="export" class="primary">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 20 4M6 4h14v14"/></svg>
+        Export<span> WebM</span>
+      </button>
+    </div>
+  </header>
+  <main>
+    <section class="captions">
+      <div class="row heading">
+        <h2>Captions <span id="count"></span></h2>
+        <button id="add" aria-label="Add caption" title="Add caption">+</button>
+      </div>
+      <div id="list"></div>
+      <div class="sync">
+        <button id="rhythm">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6M7.5 5v14M12 2v20M16.5 7v10M21 10v4"/></svg>
+          Tap word timing
+        </button>
+        <button id="guideButton" title="Load an optional local audio track" aria-label="Load an optional local audio track">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17V6l10-3v12M10 9l10-3"/><ellipse cx="6.5" cy="17.5" rx="3.5" ry="3"/><ellipse cx="16.5" cy="15.5" rx="3.5" ry="3"/></svg>
+        </button>
+        <input type="file" id="guideFile" accept="audio/*,video/*" hidden>
+        <audio id="guide" preload="auto"></audio>
+        <p id="guideStatus" class="hint" role="status">Add guide audio to hear the beat as you tap.</p>
+      </div>
+    </section>
+    <section class="stage" aria-label="Preview">
+      <canvas width="720" height="1280" id="screen" aria-label="Caption preview"></canvas>
+      <div class="controls">
+        <div class="player">
+          <button id="play" aria-label="Play">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l15 9-15 9z"/></svg>
+          </button>
+          <div class="timeline">
+            <input id="seek" type="range" min="0" max="10000" value="0" step="1" aria-label="Timeline">
+          </div>
+        </div>
+        <div class="readout"><span id="current"></span> / <span id="total"></span></div>
+      </div>
+    </section>
+    <aside>
+      <h2>Style</h2>
+      <div class="styles" role="group" aria-label="Caption style">
+        <button data-style="pop" aria-pressed="true"><b>Aa</b>Pop</button>
+        <button data-style="marker" aria-pressed="false"><b>Aa</b>Marker</button>
+        <button data-style="type" aria-pressed="false"><b>Aa</b>Type</button>
+        <button data-style="echo" aria-pressed="false"><b>Aa</b>Echo</button>
+      </div>
+      <div class="row">
+        <h3>Accent</h3>
+        <div class="swatches" role="group" aria-label="Accent color">
+          <button data-color="#ffe15c" aria-label="Yellow" aria-pressed="true"></button>
+          <button data-color="#ff94d8" aria-label="Pink" aria-pressed="false"></button>
+          <button data-color="#74f6e2" aria-label="Aqua" aria-pressed="false"></button>
+          <button data-color="#c1a6ff" aria-label="Lavender" aria-pressed="false"></button>
+          <button data-color="#ffffff" aria-label="White" aria-pressed="false"></button>
+        </div>
+      </div>
+      <div class="setting">
+        <label for="size">Font size</label><output id="sizeVal" for="size"></output>
+        <input id="size" type="range" min="42" max="155" value="108">
+      </div>
+      <div class="setting">
+        <label for="position">Vertical position</label><output id="positionVal" for="position"></output>
+        <input id="position" type="range" min="8" max="92" value="61">
+      </div>
+      <h3>Backdrop</h3>
+      <div class="choices" role="group" aria-label="Preview backdrop">
+        <button data-bg="dusk" aria-pressed="true">Dusk</button>
+        <button data-bg="green" aria-pressed="false">Green</button>
+        <button data-bg="black" aria-pressed="false">Black</button>
+      </div>
+      <div class="wordsExport">
+        <button id="split">Save word-by-word SRT <span aria-hidden="true">↓</span></button>
+        <p class="hint" id="splitStatus" role="status">One caption per word with your tap timing.</p>
+      </div>
+    </aside>
+  </main>
+  <dialog id="rhythmDialog" aria-labelledby="rhythmTitle">
+    <div class="row"><h2 id="rhythmTitle">Word timing</h2><button id="rhythmClose" aria-label="Cancel timing">×</button></div>
+    <p>Press <kbd>Space</kbd> or tap once per word. The first tap starts the caption.</p>
+    <div id="rhythmWords"></div>
+    <div id="beatBar"><div id="beatProgress"></div><div id="ticks"></div></div>
+    <div class="row"><span id="beatStart"></span><span id="beatEnd"></span></div>
+    <button id="tap">Start</button>
+    <p id="beatStatus" role="status"></p>
+    <div id="fineTune" class="setting">
+      <label id="fineLabel" for="fine">Adjust onset</label><output id="fineValue" for="fine"></output>
+      <input id="fine" type="range" min="0" max="2000" step="1" value="0">
+    </div>
+    <div class="row" id="rhythmActions">
+      <button id="equal">Reset</button>
+      <button id="review">Listen</button>
+      <button id="commitTiming" class="primary">Apply</button>
+    </div>
+  </dialog>
+  <dialog id="importDialog">
+    <h2>Import SRT</h2>
+    <p>Choose a UTF-8 file or paste SRT text. Importing replaces all current captions.</p>
+    <input type="file" id="file" accept=".srt,.txt">
+    <textarea id="source" rows="9" aria-label="SRT text" placeholder="1&#10;00:00:00,000 --> 00:00:02,000&#10;Let type breathe."></textarea>
+    <p role="alert"></p>
+    <div class="row"><button data-close>Cancel</button><button id="load" class="primary">Import captions</button></div>
+  </dialog>
+  <dialog id="editor">
+    <h2 id="editorTitle">Edit caption</h2>
+    <label>Start<input id="start" type="text"></label>
+    <label>End<input id="end" type="text"></label>
+    <label>Text<textarea id="words" rows="3"></textarea></label>
+    <p role="alert"></p>
+    <div class="row"><button id="remove">Delete cue</button><button data-close>Cancel</button><button id="apply" class="primary">Save</button></div>
+  </dialog>
+  <dialog id="recordDialog">
+    <h2>Export WebM</h2>
+    <p>Silent, 720 × 1280, up to 30 fps. Keep this tab visible during real-time recording.</p>
+    <label><input type="checkbox" id="key" checked> Use green screen for compositing</label>
+    <p id="status" role="status"></p>
+    <progress id="progress" value="0" hidden></progress>
+    <div class="row">
+      <button id="cancel">Close</button>
+      <button id="record" class="primary">Record</button>
+      <a id="download" download="beatcaps.webm" hidden>Download WebM</a>
+    </div>
+  </dialog>
+
+
+<script>
+'use strict'
+
+// Text-only SRT. Internally all times are non-negative integer milliseconds.
+function timestamp(ms) {
+  function digits(x, n = 2) { return String(x).padStart(n, '0') }
+  return digits(Math.floor(ms / 3600000)) + ':' +
+    digits(Math.floor(ms / 60000) % 60) + ':' +
+    digits(Math.floor(ms / 1000) % 60) + ',' + digits(ms % 1000, 3)
+}
+
+function timecode(value) {
+  const match = /^(\d+):([0-5]\d):([0-5]\d)[,.](\d{3})$/.exec(value.trim())
+  if (!match) throw new Error('Use HH:MM:SS,mmm for each time.')
+  const [, h, m, s, ms] = match.map(Number)
+  const t = 3600000 * h + 60000 * m + 1000 * s + ms
+  if (!Number.isSafeInteger(t)) throw new Error('Time outside supported range.')
+  return t
+}
+
+function validate(cues) {
+  if (!cues.length) throw new Error('Include at least one caption.')
+  let previous = 0
+  cues.forEach(({ start, end, text }, i) => {
+    const error = message => { throw new Error('Cue ' + (i + 1) + ' ' + message) }
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end <= start) {
+      error('needs a positive duration and a valid start.')
+    }
+    if (start < previous) error('overlaps a previous cue or is out of order.')
+    if (!text.trim() || /\n\s*\n/.test(text.trim())) error('needs text without blank lines.')
+    previous = end
+  })
+  return cues
+}
+
+function parseSrt(source) {
+  if (!source.trim()) throw new Error('Paste SRT text or open a file first.')
+  const blocks = source.trim().replace(/\r\n?/g, '\n').split(/\n(?:[ \t]*\n)+/)
+  const cues = blocks.map((block, i) => {
+    const lines = block.split('\n')
+    if (/^\d+$/.test(lines[0].trim())) lines.shift()
+    const pair = lines.shift().split('-->')
+    if (pair.length !== 2 || lines.some(line => /\d:\d\d:\d\d[.,]\d{3}\s*-->/.test(line))) {
+      throw new Error('Check timing and blank lines around cue ' + (i + 1) + '.')
+    }
+    return { start: timecode(pair[0]), end: timecode(pair[1]), text: lines.join('\n').trim() }
+  })
+  return validate(cues)
+}
+
+function serializeSrt(cues) {
+  return validate(cues).map(({ start, end, text }, i) =>
+    (i + 1) + '\n' + timestamp(start) + ' --> ' + timestamp(end) + '\n' + text.trim()
+  ).join('\n\n') + '\n'
+}
+
+function activeIndex(cues, time) {
+  let lo = 0, hi = cues.length
+  while (lo < hi) {
+    const i = Math.floor((hi + lo) / 2)
+    if (cues[i].end <= time) lo = i + 1
+    else hi = i
+  }
+  return cues[lo]?.start <= time ? lo : -1
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = { timestamp, timecode, validate, parseSrt, serializeSrt, activeIndex }
+}
+
+// A cue may carry absolute word-onset times, including the first word at
+// cue.start. The last boundary is always the cue's exclusive end.
+function wordBoundaries(cue) {
+  const count = cue.text.trim().split(/\s+/).length
+  if (cue.onsets) {
+    if (cue.onsets.length !== count || cue.onsets[0] !== cue.start ||
+        cue.onsets.some((t, i) => !Number.isSafeInteger(t) || t >= cue.end || (i && t <= cue.onsets[i - 1]))) {
+      throw new Error('Word times must increase within the caption.')
+    }
+    return [...cue.onsets, cue.end]
+  }
+  return Array.from({ length: count + 1 }, (_, i) =>
+    cue.start + (cue.end - cue.start) * i / count)
+}
+
+function wordProgress(cue, t) {
+  const edges = wordBoundaries(cue)
+  let index = 0
+  while (index < edges.length - 2 && t >= edges[index + 1]) index++
+  const fraction = (t - edges[index]) / (edges[index + 1] - edges[index])
+  return index + Math.max(0, Math.min(.999999, fraction))
+}
+
+function splitWords(cues) {
+  const words = validate(cues).flatMap(cue => {
+    const edges = wordBoundaries(cue).map(Math.round)
+    if (cue.end - cue.start < edges.length - 1) {
+      throw new Error('Each word needs at least one millisecond. Extend the caption before splitting.')
+    }
+    return cue.text.trim().split(/\s+/).map((text, i) => ({ text, start: edges[i], end: edges[i + 1] }))
+  })
+  return validate(words)
+}
+
+if (typeof module !== 'undefined') Object.assign(module.exports, { wordBoundaries, wordProgress, splitWords })
+
+</script>
+<script>
+'use strict'
+
+// Draw the backdrop once. Seeded noise keeps the poster stable across frames.
+function dusk() {
+  const panel = document.createElement('canvas')
+  panel.width = 720
+  panel.height = 1280
+  const p = panel.getContext('2d')
+  let seed = 98
+  function random() {
+    seed = seed * 16807 % 2147483647
+    return seed / 2147483647
+  }
+  const sky = p.createLinearGradient(0, 0, 0, 780)
+  ;['#332177', '#9650cf', '#f6849b', '#ffbc6e', '#f75980'].forEach((color, i) => sky.addColorStop(i / 4, color))
+  p.fillStyle = sky
+  p.fillRect(0, 0, 720, 1280)
+  for (let i = 0; i < 320; i++) {
+    p.fillStyle = 'rgba(255,244,209,' + random() + ')'
+    const size = random() * 2.8
+    p.fillRect(random() * 720, random() * 350, size, size)
+  }
+  p.fillStyle = '#ffeda9'
+  p.shadowColor = '#ffb064'
+  p.shadowBlur = 60
+  p.beginPath()
+  p.arc(360, 390, 168, 0, Math.PI * 2)
+  p.fill()
+  p.shadowBlur = 0
+  p.fillStyle = '#ffa28e'
+  for (let i = 0; i < 8; i++) p.fillRect(188, 405 + 19 * i, 344, 2 + i * 1.5)
+  const hues = ['#d06497', '#a0478e', '#843f99', '#5a3187', '#472776', '#2b1958', '#180e37', '#100b24']
+  hues.forEach((color, i) => {
+    p.fillStyle = color
+    p.beginPath()
+    p.moveTo(0, 1280)
+    let noise = 0
+    for (let x = 0; x <= 720; x++) {
+      noise = .95 * noise + (random() - .5) * 5
+      const ridge = Math.sin(x / 68 + i) * 22 + Math.sin(x / 30 - i * 2) * 9 + Math.cos(x / 130 + i * 3) * 47
+      const y = 545 + i * 91 + ridge + noise + (i % 2 ? 1 : -1) * (x - 360) * .17
+      p.lineTo(x, y)
+      if (i > 4 && random() < .4) {
+        const height = 8 + random() * 60 * (i - 4) / 3
+        p.lineTo(x, y - height)
+        p.lineTo(x + height / 7, y + 9)
+      }
+    }
+    p.lineTo(720, 1280)
+    p.fill()
+  })
+  const grain = p.getImageData(0, 0, 720, 1280)
+  for (let i = 0; i < grain.data.length; i += 4) {
+    const n = (random() - .5) * 17
+    for (let j = 0; j < 3; j++) grain.data[i + j] += n
+  }
+  p.putImageData(grain, 0, 0)
+  return panel
+}
+
+function paint(ctx, cue, time, options, landscape) {
+  const { bg, style, accent, size, position, reduced } = options
+  if (bg === 'dusk') ctx.drawImage(landscape, 0, 0)
+  else {
+    ctx.fillStyle = bg === 'green' ? '#00ff00' : '#000000'
+    ctx.fillRect(0, 0, 720, 1280)
+  }
+  if (!cue) return
+  const typed = style === 'type'
+  const text = typed ? cue.text : cue.text.toUpperCase()
+  const progress = wordProgress(cue, time)
+  const current = Math.floor(progress)
+  ctx.save()
+  ctx.font = '900 ' + size + 'px ' + (typed ? 'monospace' : 'Arial, sans-serif')
+  ctx.textBaseline = 'middle'
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = size * .075
+  const gap = size * .26, lineHeight = size * 1.16
+  const lines = []
+  let index = 0
+  for (const paragraph of text.split('\n')) {
+    let line = { width: 0, words: [] }
+    for (const word of paragraph.trim().split(/\s+/)) {
+      if (!word) continue
+      const width = ctx.measureText(word).width
+      if (line.width && line.width + gap + width > 620) {
+        lines.push(line)
+        line = { width: 0, words: [] }
+      }
+      if (line.width) line.width += gap
+      line.words.push({ word, x: line.width, width, index: index++ })
+      line.width += width
+    }
+    lines.push(line)
+  }
+  const scale = Math.min(1, 1060 / (lines.length * lineHeight), ...lines.map(line => 604 / line.width))
+  const half = scale * lines.length * lineHeight / 2 + 38
+  ctx.translate(360, Math.max(half, Math.min(1280 - half, 12.8 * position)))
+  ctx.scale(scale, scale)
+  ctx.textAlign = 'center'
+  for (const [i, line] of lines.entries()) {
+    for (const item of line.words) {
+      const active = item.index === current
+      if (typed && !reduced && item.index > current) continue
+      ctx.save()
+      ctx.translate(item.x + item.width / 2 - line.width / 2, (i - (lines.length - 1) / 2) * lineHeight)
+      const bounce = active && !reduced ? Math.sin(Math.PI * Math.min(1, 3 * (progress - current))) : 0
+      if (style === 'pop' && active) {
+        ctx.rotate(-.048)
+        ctx.scale(1.02 + .07 * bounce, 1.02 + .07 * bounce)
+      }
+      if (style === 'marker' && active) {
+        ctx.fillStyle = accent
+        ctx.fillRect(-item.width / 2 - gap * .42, -size * .55, item.width + gap * .84, size)
+      } else {
+        if (style === 'echo') {
+          ctx.fillStyle = accent
+          ctx.fillText(item.word, size * .07, size * .09)
+          ctx.translate(0, -size * bounce * .16)
+        }
+        ctx.strokeStyle = '#110b20'
+        ctx.strokeText(item.word, 0, 0)
+      }
+      ctx.fillStyle = active ? (style === 'marker' ? '#100d18' : accent) : '#ffffff'
+      ctx.fillText(item.word, 0, 0)
+      ctx.restore()
+    }
+  }
+  ctx.restore()
+}
+
+</script>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const screenCanvas = $('screen')
+const context = screenCanvas.getContext('2d', { alpha: false })
+const landscape = dusk()
+const options = {
+  accent: '#ffe15c', style: 'pop', bg: 'dusk', size: 108, position: 61,
+  reduced: matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+let cues = [
+  'Let type breathe.',
+  'Push lines apart.',
+  'Make one word loud.',
+  'Let the others whisper.',
+  'That’s visual hierarchy.'
+].map((text, i) => ({ start: i * 2000, end: (i + 1) * 2000, text }))
+let time = 1500, selected = -1, first = true, editing = -1, frame, epoch
+const duration = () => cues[cues.length - 1].end
+const short = t => timestamp(Math.floor(t)).replace(/^00:/, '').replace(',', '.').slice(0, -1)
+
+function slider(input) {
+  input.style.setProperty('--progress', 100 * (input.value - input.min) / (input.max - input.min) + '%')
+}
+function draw() {
+  const cue = cues[activeIndex(cues, time)]
+  paint(context, cue, time, options, landscape)
+  screenCanvas.setAttribute('aria-label', cue?.text || 'No active caption')
+}
+function seek(t) {
+  time = Math.min(t, duration())
+  $('rhythm').disabled = activeIndex(cues, time) < 0
+  $('current').textContent = short(time)
+  $('seek').value = Math.floor(time)
+  $('seek').setAttribute('aria-valuetext', short(time))
+  slider($('seek'))
+  const active = activeIndex(cues, time)
+  if (active !== selected) {
+    $('list').children[selected]?.classList.remove('active')
+    selected = active
+    const row = $('list').children[active]
+    if (row) {
+      row.classList.add('active')
+      const box = row.getBoundingClientRect()
+      const list = $('list').getBoundingClientRect()
+      if (box.bottom > list.bottom) $('list').scrollTop += box.bottom - list.bottom + 5
+      else if (box.top < list.top) $('list').scrollTop -= list.top - box.top + 5
+    }
+  }
+  draw()
+}
+function pause() {
+  $('guide').pause()
+  cancelAnimationFrame(frame)
+  frame = null
+  $('play').setAttribute('aria-label', 'Play')
+  $('play').querySelector('path').setAttribute('d', 'M6 3l15 9-15 9z')
+}
+function tick(now) {
+  seek(Math.max(0, playbackTime(now - epoch)))
+  if (time >= duration()) pause()
+  else frame = requestAnimationFrame(tick)
+}
+$('play').onclick = () => {
+  if (frame) return pause()
+  if (first || time >= duration()) seek(0)
+  first = false
+  epoch = performance.now() - time
+  playGuide(time)
+  $('play').setAttribute('aria-label', 'Pause')
+  $('play').querySelector('path').setAttribute('d', 'M5 3h5v18H5zM14 3h5v18h-5z')
+  frame = requestAnimationFrame(tick)
+}
+$('seek').oninput = () => { pause(); first = false; seek(+$('seek').value) }
+
+function buildList(t) {
+  selected = -1
+  $('list').replaceChildren()
+  $('count').textContent = cues.length
+  $('seek').max = duration()
+  $('total').textContent = short(duration())
+  cues.forEach((cue, i) => {
+    const row = document.createElement('div')
+    row.className = 'cue'
+    row.innerHTML = '<button class="select"><small></small><strong></strong></button>' +
+      '<button class="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4"/></svg></button>'
+    row.querySelector('small').textContent = short(cue.start) + ' – ' + short(cue.end) + (cue.onsets ? '  ·  ♫' : '')
+    row.querySelector('strong').textContent = cue.text
+    row.querySelector('.select').onclick = () => {
+      pause()
+      first = false
+      seek(cue.start)
+    }
+    const edit = row.querySelector('.edit')
+    edit.setAttribute('aria-label', 'Edit caption ' + (i + 1))
+    edit.onclick = () => openEditor(i)
+    $('list').append(row)
+  })
+  seek(t)
+}
+for (const name of ['style', 'color', 'bg']) {
+  const controls = document.querySelectorAll('[data-' + name + ']')
+  for (const button of controls) {
+    const value = button.dataset[name]
+    if (name === 'color') button.style.backgroundColor = value
+    button.onclick = () => {
+      options[name === 'color' ? 'accent' : name] = value
+      if (name === 'color') document.documentElement.style.setProperty('--accent', value)
+      for (const other of controls) other.setAttribute('aria-pressed', String(other === button))
+      draw()
+    }
+  }
+}
+for (const name of ['size', 'position']) {
+  const control = $(name)
+  control.oninput = () => {
+    options[name] = +control.value
+    slider(control)
+    $(name + 'Val').textContent = control.value + (name === 'size' ? ' px' : '%')
+    draw()
+  }
+  control.oninput()
+}
+for (const button of document.querySelectorAll('[data-close]')) {
+  button.onclick = () => button.closest('dialog').close()
+}
+function feedback(id, message = '') {
+  $(id).querySelector('[role=alert]').textContent = message
+}
+function openEditor(i) {
+  pause()
+  editing = i
+  $('editorTitle').textContent = i < 0 ? 'Add caption' : 'Edit caption'
+  const cue = cues[i] || { start: duration(), end: duration() + 2000, text: '' }
+  $('start').value = timestamp(cue.start)
+  $('end').value = timestamp(cue.end)
+  $('words').value = cue.text
+  $('remove').hidden = i < 0 || cues.length === 1
+  feedback('editor')
+  $('editor').showModal()
+}
+$('add').onclick = () => openEditor(-1)
+$('apply').onclick = () => {
+  try {
+    const cue = { start: timecode($('start').value), end: timecode($('end').value), text: $('words').value.trim() }
+    const old = cues[editing]
+    if (old?.onsets && old.start === cue.start && old.end === cue.end &&
+        cue.text.split(/\s+/).length === old.onsets.length) cue.onsets = old.onsets
+    const next = cues.filter((_, i) => i !== editing)
+    next.push(cue)
+    cues = validate(next.sort((a, b) => a.start - b.start))
+    first = false
+    buildList(cue.start)
+    $('editor').close()
+  } catch (e) { feedback('editor', e.message) }
+}
+$('remove').onclick = () => {
+  if (editing < 0 || cues.length < 2) return
+  cues.splice(editing, 1)
+  buildList(cues[Math.min(editing, cues.length - 1)].start)
+  $('editor').close()
+}
+$('import').onclick = () => {
+  pause()
+  feedback('importDialog')
+  $('file').value = ''
+  $('source').value = ''
+  $('importDialog').showModal()
+}
+$('file').onchange = async () => {
+  const file = $('file').files[0]
+  if (!file) return
+  try { $('source').value = await file.text() }
+  catch { feedback('importDialog', 'The file could not be read.') }
+}
+$('load').onclick = () => {
+  try {
+    cues = parseSrt($('source').value)
+    buildList(cues[0].start)
+    $('importDialog').close()
+    first = true
+  } catch (e) { feedback('importDialog', e.message) }
+}
+$('save').onclick = () => saveSrt(cues, 'beatcaps.srt')
+function saveSrt(items, filename) {
+  const link = document.createElement('a')
+  link.download = filename
+  link.href = URL.createObjectURL(new Blob([serializeSrt(items)], { type: 'text/plain;charset=utf-8' }))
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+}
+
+// Keep the preview editable while the exporter is idle. No audio or camera.
+let recorder = null, recordingFrame, cancelled, downloadURL
+const supported = window.MediaRecorder && screenCanvas.captureStream &&
+  ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t))
+$('export').onclick = () => {
+  pause()
+  $('key').checked = true
+  $('download').hidden = true
+  $('record').hidden = false
+  $('record').disabled = !supported
+  $('progress').hidden = true
+  $('status').textContent = supported ? 'Duration ' + short(duration()) : 'WebM recording unavailable in this browser. You can still save the SRT file.'
+  $('recordDialog').showModal()
+}
+function abort() {
+  cancelled = true
+  cancelAnimationFrame(recordingFrame)
+  if (recorder && recorder.state !== 'inactive') recorder.stop()
+}
+$('recordDialog').oncancel = event => {
+  if (recorder) { event.preventDefault(); abort() }
+}
+$('cancel').onclick = () => recorder ? abort() : $('recordDialog').close()
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && recorder) abort()
+})
+$('record').onclick = () => {
+  if (!supported || recorder) return
+  const output = document.createElement('canvas')
+  output.width = 720
+  output.height = 1280
+  const render = output.getContext('2d', { alpha: false })
+  const config = { ...options, bg: $('key').checked ? 'green' : options.bg }
+  const chunks = []
+  let stream
+  function finish() {
+    cancelAnimationFrame(recordingFrame)
+    stream?.getTracks().forEach(track => track.stop())
+    recorder = null
+    $('cancel').textContent = 'Close'
+    $('key').disabled = false
+    $('record').disabled = false
+    $('progress').hidden = true
+  }
+  try {
+    stream = output.captureStream(30)
+    recorder = new MediaRecorder(stream, { mimeType: supported, videoBitsPerSecond: 6000000 })
+    let start
+    recorder.ondataavailable = event => {
+      if (!event.data.size) return
+      chunks.push(event.data)
+      if (!start) start = performance.now()
+    }
+    recorder.onerror = () => { cancelled = true }
+    recorder.onstop = () => {
+      finish()
+      if (cancelled || !chunks.length || chunks.reduce((n, chunk) => n + chunk.size, 0) <= 128) {
+        $('status').textContent = 'Recording stopped without a file. Keep this tab visible and try again.'
+        return
+      }
+      if (downloadURL) URL.revokeObjectURL(downloadURL)
+      downloadURL = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }))
+      $('download').href = downloadURL
+      $('download').hidden = false
+      $('record').hidden = true
+      $('status').textContent = 'Recording ready.'
+    }
+    cancelled = false
+    $('record').disabled = true
+    $('key').disabled = true
+    $('cancel').textContent = 'Stop'
+    $('progress').max = duration()
+    $('progress').value = 0
+    $('progress').hidden = false
+    $('status').textContent = 'Recording…'
+    // The encoder can take several frames to warm up on slower devices.
+    // Keep painting time zero until the recorder starts emitting media.
+    const requested = performance.now()
+    recorder.start(40)
+    function recordFrame() {
+      if (!start && performance.now() - requested > 8000) { abort(); return }
+      const t = start ? performance.now() - start : 0
+      if (t >= duration()) { recorder.stop(); return }
+      paint(render, cues[activeIndex(cues, t)], t, config, landscape)
+      $('progress').value = t
+      recordingFrame = requestAnimationFrame(recordFrame)
+    }
+    recordFrame()
+  } catch {
+    finish()
+    $('status').textContent = 'This browser could not start the encoder. Try another browser or save the SRT.'
+  }
+}
+buildList(time)
+
+</script>
+<script>
+'use strict'
+
+// Optional soundtrack for rehearsal. Only local Blob URLs are accepted.
+// The export canvas never captures the audio element.
+const guide = $('guide')
+let guideURL, guideOffset = 0
+function forgetGuide(message) {
+  guide.pause()
+  guide.removeAttribute('src')
+  if (guideURL) URL.revokeObjectURL(guideURL)
+  guideURL = null
+  $('guideStatus').textContent = message
+  $('guideButton').setAttribute('aria-pressed', 'false')
+  $('guideButton').title = 'Add local guide audio'
+  $('guideButton').setAttribute('aria-label', $('guideButton').title)
+}
+$('guideButton').onclick = () => {
+  pause()
+  if (guideURL) forgetGuide('Guide removed. Add audio to hear the beat as you tap.')
+  else $('guideFile').click()
+}
+$('guideFile').onchange = () => {
+  const file = $('guideFile').files[0]
+  if (!file) return
+  $('guideFile').value = ''
+  guideURL = URL.createObjectURL(file)
+  $('guideStatus').textContent = 'Opening local audio…'
+  guide.src = guideURL
+  guide.onloadedmetadata = () => {
+    $('guideButton').setAttribute('aria-pressed', 'true')
+    $('guideButton').title = 'Remove guide audio'
+    $('guideButton').setAttribute('aria-label', $('guideButton').title)
+    $('guideStatus').textContent = 'Guide loaded. Click the note to remove it. Exports stay silent.'
+  }
+  guide.onerror = () => {
+    if (guideURL) forgetGuide('Audio unavailable. Choose a file your browser can play.')
+  }
+}
+// Read the actual media clock when available. Starting an audio decoder
+// can take several frames, especially on a mobile browser.
+function playbackTime(wallTime) {
+  if (guideURL && !guide.paused && Number.isFinite(guide.currentTime)) {
+    const mediaTime = guide.currentTime * 1000
+    guideOffset = mediaTime - wallTime
+    return mediaTime
+  }
+  return wallTime + guideOffset
+}
+function playGuide(t) {
+  guideOffset = 0
+  if (!guideURL || !guide.readyState || guide.duration * 1000 <= t) return
+  guide.currentTime = t / 1000
+  guide.play().catch(e => {
+    if (e.name !== 'AbortError') $('guideStatus').textContent = 'Could not play guide audio.'
+  })
+}
+$('split').onclick = () => {
+  try {
+    const words = splitWords(cues)
+    saveSrt(words, 'beatcaps-words.srt')
+    $('splitStatus').textContent = 'Exported ' + words.length + ' timed words.'
+  } catch (e) { $('splitStatus').textContent = e.message }
+}
+
+const rhythmDialog = $('rhythmDialog')
+const fine = $('fine')
+const tap = $('tap')
+let cue, words, marks, draft, wordIndex, mode, startTime, clockFrame, flash
+function highlight(i) {
+  for (const [j, button] of Array.from($('rhythmWords').children).entries()) {
+    button.setAttribute('aria-pressed', String(i === j))
+  }
+  const button = $('rhythmWords').children[i]
+  if (button) {
+    const list = $('rhythmWords')
+    const a = button.getBoundingClientRect(), b = list.getBoundingClientRect()
+    if (a.bottom > b.bottom) list.scrollTop += a.bottom - b.bottom + 5
+    else if (a.top < b.top) list.scrollTop -= b.top - a.top + 5
+  }
+}
+function renderMarks() {
+  $('ticks').replaceChildren()
+  const starts = mode === 'record' ? draft : marks
+  starts.forEach((start, i) => {
+    const mark = document.createElement('i')
+    if (i === wordIndex) mark.className = 'current'
+    mark.style.left = 100 * (start - cue.start) / (cue.end - cue.start) + '%'
+    $('ticks').append(mark)
+  })
+}
+function showTime(t) {
+  $('beatProgress').style.width = 100 * (t - cue.start) / (cue.end - cue.start) + '%'
+}
+function selectWord(i) {
+  wordIndex = i
+  highlight(i)
+  showTime(marks[i])
+  renderMarks()
+  fine.min = i > 0 ? marks[i - 1] + 1 : cue.start
+  fine.max = (marks[i + 1] ?? cue.end) - 1
+  fine.value = marks[i]
+  $('fineLabel').textContent = '“' + words[i] + '” onset'
+  $('fineValue').textContent = '+' + (marks[i] - cue.start) + ' ms'
+  fine.disabled = i === 0 || +fine.max === +fine.min
+  if (fine.disabled) fine.style.setProperty('--progress', '0%')
+  else slider(fine)
+}
+function stopRhythm() {
+  guide.pause()
+  cancelAnimationFrame(clockFrame)
+  mode = ''
+}
+function refresh(message) {
+  stopRhythm()
+  $('beatStatus').textContent = message
+  $('review').textContent = 'Preview'
+  for (const id of ['equal', 'commitTiming']) $(id).disabled = false
+  tap.disabled = words.length === 1
+  tap.textContent = tap.disabled ? 'Single word' : 'Start · ' + words[0]
+  selectWord(wordIndex)
+}
+function clock(now) {
+  if (!mode) return
+  const t = Math.max(cue.start, playbackTime(cue.start + now - startTime))
+  if (t >= cue.end) {
+    refresh(mode === 'record' ? 'Missed a word. Try again or move word starts manually.' : 'Choose a word to fine-tune its start.')
+    return
+  }
+  showTime(t)
+  if (mode === 'review') {
+    const i = marks.findLastIndex(start => start <= t)
+    if (wordIndex !== i) { wordIndex = i; highlight(i); renderMarks() }
+  }
+  clockFrame = requestAnimationFrame(clock)
+}
+function begin(action) {
+  stopRhythm()
+  mode = action
+  wordIndex = 0
+  draft = [cue.start]
+  $('beatStatus').textContent = action === 'record' ? 'Tap once when each next word begins.' : 'Playing this cue.'
+  $('review').textContent = 'Stop'
+  tap.disabled = action === 'review'
+  if (action === 'record') tap.textContent = 'Tap · ' + words[1]
+  for (const id of ['equal', 'commitTiming', 'fine']) $(id).disabled = true
+  highlight(0)
+  renderMarks()
+  playGuide(cue.start)
+  startTime = performance.now()
+  clock(startTime)
+}
+function tapWord() {
+  if (tap.disabled) return
+  clearTimeout(flash)
+  tap.classList.add('pulse')
+  flash = setTimeout(() => tap.classList.remove('pulse'), 110)
+  if (mode !== 'record') return begin('record')
+  const t = Math.round(playbackTime(cue.start + performance.now() - startTime))
+  if (t >= cue.end) return refresh('The caption ended. Start again to retry.')
+  if (t <= draft.at(-1)) return
+  draft.push(t)
+  wordIndex = draft.length - 1
+  if (draft.length === words.length) {
+    marks = draft.slice()
+    refresh('All words timed. Preview or adjust a word before applying.')
+    return
+  }
+  renderMarks()
+  highlight(wordIndex)
+  tap.textContent = 'Tap · ' + words[draft.length]
+}
+
+$('rhythm').onclick = () => {
+  if (selected < 0) return
+  pause()
+  cue = cues[selected]
+  words = cue.text.trim().split(/\s+/)
+  if (cue.end - cue.start < words.length) {
+    $('guideStatus').textContent = 'Extend this caption. Each word needs at least one millisecond.'
+    return
+  }
+  marks = wordBoundaries(cue).slice(0, -1).map(Math.round)
+  $('rhythmWords').replaceChildren()
+  for (const [i, text] of words.entries()) {
+    const button = document.createElement('button')
+    button.textContent = text
+    button.onclick = () => {
+      wordIndex = i
+      refresh(i ? 'Move the slider to adjust this word.' : 'The first word starts with the caption. Edit the caption to move it.')
+    }
+    $('rhythmWords').append(button)
+  }
+  $('beatStart').textContent = timestamp(cue.start)
+  $('beatEnd').textContent = timestamp(cue.end)
+  wordIndex = Math.min(1, words.length - 1)
+  refresh(words.length === 1 ? 'One word fills this caption. Add words in the caption editor.' :
+    'Or select a word and adjust its start with the slider.')
+  rhythmDialog.showModal()
+  if (!tap.disabled) tap.focus()
+}
+tap.onclick = tapWord
+rhythmDialog.onkeydown = event => {
+  if (event.code !== 'Space' || event.altKey || event.metaKey || event.ctrlKey) return
+  // Space on another button still activates that button by keyboard.
+  if (event.target !== tap && event.target instanceof HTMLButtonElement && mode !== 'record') return
+  event.preventDefault()
+  if (!event.repeat) tapWord()
+}
+rhythmDialog.onclose = stopRhythm
+$('rhythmClose').onclick = () => rhythmDialog.close()
+$('review').onclick = () => mode ? refresh('Stopped. Previous timing preserved.') : begin('review')
+$('equal').onclick = () => {
+  marks = wordBoundaries({ ...cue, onsets: undefined }).slice(0, -1).map(Math.round)
+  wordIndex = Math.min(1, words.length - 1)
+  refresh('Even spacing restored. Apply to keep the change.')
+}
+fine.oninput = () => {
+  if (!wordIndex || mode) return
+  marks[wordIndex] = +fine.value
+  selectWord(wordIndex)
+}
+$('commitTiming').onclick = () => {
+  cue.onsets = marks.slice()
+  first = false
+  buildList(cue.start)
+  rhythmDialog.close()
+  $('splitStatus').textContent = 'Timing applied. The WebM and word SRT will use it.'
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && mode) refresh('Timing stopped while the tab was hidden.')
+})
+
+</script>
+</body>
+</html>

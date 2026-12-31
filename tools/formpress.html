@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formpress · Radial mark maker</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#16161a;background:#faf9f6;--line:#d6d4cf;font:16px/1.3 Arial,Helvetica,sans-serif}
+body{margin:0 auto;width:min(1440px,93%)}
+header,.brand,.row,.foot,.wells,.check,button,.wells label{display:flex;align-items:center}
+header{gap:12px;padding:22px 0;border-bottom:1px solid var(--line);margin-bottom:26px}
+.brand{font-size:clamp(25px,2.4vw,36px);font-weight:700;letter-spacing:-.07em;gap:10px;margin-right:auto}
+header p,.foot span{font:12px monospace;text-transform:uppercase;letter-spacing:.08em;margin-right:20px}
+button,input,select{cursor:pointer;color:inherit;font:inherit;accent-color:#17171b}
+button,select{background:none;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:600;justify-content:center;gap:9px;padding:12px 17px}
+button:hover{background:#e8e7e2}
+button.dark{background:#17171a;color:white;border-color:#17171a}
+button.dark:hover{background:#4336ab}
+button.dark span{font-size:22px;line-height:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(286px,26vw,370px);gap:clamp(28px,4vw,66px);margin-bottom:36px}
+.preview{display:flex;flex-direction:column;min-width:0}
+#sheet{flex:1;display:grid;min-height:clamp(420px,60vh,890px);position:relative;border-radius:12px;overflow:hidden}
+#art{position:absolute;inset:2.5% 0}
+#art svg{width:100%;height:100%}
+.cam{display:flex;justify-content:space-between;font:24px/1 monospace;padding:14px}
+.cam:last-child{align-self:end}
+.foot,.row{justify-content:space-between}
+.foot{margin:15px 0 10px}
+.row button,.foot button{border:0;padding:6px 8px}
+#presets{display:grid;grid-template-columns:repeat(8,1fr);gap:clamp(4px,.75vw,14px)}
+#presets button{border-radius:8px;background:#efeee9;padding:10%;border:1.5px solid transparent;aspect-ratio:1}
+#presets button:hover{background:#dbd3fa}
+#presets [aria-pressed=true]{border-color:#16161a}
+#presets svg{width:100%;height:auto}
+.panel{padding:9px 0 12px}
+h1,h2{font-size:24px;letter-spacing:-.04em;margin:0}
+select{display:block;width:100%;font-size:16px;font-weight:400;margin:20px 0 22px;padding:12px;background:#fff}
+#sliders label{font-size:15px;display:block;margin:17px 0}
+#sliders output{font:14px monospace;background:#ebeae6;padding:4px 9px;border-radius:5px}
+input[type=range]{width:100%;height:18px;margin:6px 0 0}
+.colors{border-top:1px solid var(--line);padding-top:22px;margin-top:24px}
+.wells{margin:20px 0;gap:10px}
+.wells label{flex:1;gap:9px;font-size:14px;cursor:pointer}
+.wells output{display:block;font:12px monospace;margin-top:4px;text-transform:uppercase}
+input[type=color]{appearance:none;border:0;border-radius:50%;overflow:hidden;width:40px;height:40px;padding:0}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:none}
+.check{font-size:14px;gap:8px;cursor:pointer}
+input[type=checkbox]{width:18px;height:18px;margin:0}
+#status:not(:empty){position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17171a;color:white;border-radius:6px;padding:12px 18px;font-size:14px}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+dialog{max-width:92vw}textarea{width:460px;max-width:76vw;height:180px}
+@media(max-width:850px){header p{display:none}main{gap:24px}#sheet{min-height:360px}.cam{padding:8px}}
+@media(max-width:740px){main{grid-template-columns:100%;gap:16px}#sheet{min-height:min(89vw,53vh)}header{gap:7px;padding:14px 0;margin-bottom:16px}header button{padding:11px 9px;font-size:13px}.brand{gap:5px;font-size:22px}.brand svg{width:25px}button.dark span{display:none}.foot{margin:8px 0 6px}.wells{gap:20px}.panel{padding-bottom:30px}}
+@media(max-width:395px){header{flex-wrap:wrap}.brand{width:100%}header button{flex:1}}
+.switch{margin-bottom:14px;gap:6px;flex-wrap:wrap}
+.switch [role=group],.undos{display:flex;gap:3px}
+.switch button{border:0;font-size:14px;padding:8px 13px}
+.switch [aria-pressed=true]{color:white;background:#18171c}
+.undos button{font:23px/1 Arial,sans-serif;padding:6px 9px}
+.undos button:disabled{opacity:.33;cursor:default}
+#sheet{min-height:clamp(390px,56vh,820px);isolation:isolate}
+#sheet .cam{pointer-events:none;z-index:2}
+#art,#pack{touch-action:none;cursor:grab}
+#art:active,#pack:active{cursor:grabbing}
+#art{inset:4% 0 7%}
+#hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;font:11px/1 monospace;letter-spacing:.065em;text-transform:uppercase}
+#pack{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;outline-offset:-5px}
+#icons:not([hidden]){position:absolute;inset:12% 9%;display:flex;justify-content:center;align-items:center;gap:clamp(20px,4vw,70px);flex-wrap:wrap}
+#icons span{display:flex;align-items:center;gap:10px;font:13px monospace;flex-direction:column}
+.previewOutput{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.previewOutput button{flex:1}
+.previewOutput select{width:auto;margin:0;padding:10px 12px;font:15px monospace}
+@media(max-width:740px){#sheet{min-height:min(89vw,53vh)}.switch{margin-bottom:10px}.switch button{padding:9px 8px;font-size:13px}.undos button{font-size:20px;padding:6px}#hint{font-size:10px;bottom:12px}#icons:not([hidden]){inset:8% 7%;gap:16px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background .16s,opacity .18s, transform .16s}button:active{transform:scale(.97)}#presets button:hover{transform:translateY(-3px)}}
+[hidden]{display:none!important}
+</style>
+<header>
+  <div class="brand"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40"><path fill="currentColor" d="M1 1h38L27 12H1zm0 14h30L19 26H1zm0 14h18L7 40H1z"/></svg>Formpress</div>
+  <p>Radial mark maker</p>
+  <button id="copy">Copy SVG</button><button id="save" class="dark">Download SVG <span aria-hidden="true">↓</span></button>
+</header>
+<main>
+<section aria-label="Mark preview" class="preview">
+  <div class="row switch">
+    <div role="group" aria-label="Preview mode">
+      <button data-view="mark" aria-pressed="true">Mark</button><button data-view="pack" aria-pressed="false">On a can</button><button data-view="icon" aria-pressed="false">Icon sizes</button>
+    </div>
+    <div class="undos"><button id="undo" aria-label="Undo" title="Undo">↶</button><button id="redo" aria-label="Redo" title="Redo">↷</button></div>
+  </div>
+  <div id="sheet">
+    <div class="cam">＋<span>＋</span></div>
+    <div id="art" role="img" aria-label="Radial mark, drag to change opening and twist"></div>
+    <canvas id="pack" width="1440" height="1000" hidden aria-label="Can label wrap. Use left and right arrow keys to rotate." tabindex="0"></canvas>
+    <div id="icons" hidden></div>
+    <div id="hint">Drag to sculpt</div>
+    <div class="cam">＋<span>＋</span></div>
+  </div>
+  <div class="foot"><span>Starting points</span><button id="random"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 4h3q2 0 4 4t4 4h3m-3-3 3 3-3 3M1 12h3q1 0 2-2m4-4q1-2 2-2h3m-3-3 3 3-3 3"/></svg> Shuffle</button></div>
+  <div id="presets"></div>
+</section>
+<section class="panel" aria-label="Shape editor">
+  <div class="row"><h1>Geometry</h1><button id="reset">Reset</button></div>
+  <label class="sr" for="style">Shape family</label>
+  <select id="style"></select>
+  <div id="sliders"></div>
+  <div class="row colors"><h2>Palette</h2><button id="swap">Swap ↔</button></div>
+  <div class="wells">
+    <label><input id="ink" type="color"><span>Ink<output id="inkCode"></output></span></label>
+    <label><input id="paper" type="color"><span>Paper<output id="paperCode"></output></span></label>
+  </div>
+  <div class="previewOutput"><button id="png">Save PNG ↓</button><select id="scale" aria-label="PNG side in pixels"><option>16</option><option>32</option><option>128</option><option>512</option><option selected>1024</option><option>2048</option></select></div>
+  <label class="check"><input type="checkbox" id="transparent"> Export without paper</label>
+</section>
+</main>
+<div id="status" role="status"></div>
+<dialog id="manual"><form method="dialog"><p>Select and copy the SVG below.</p><textarea aria-label="SVG code" readonly></textarea><button>Close</button></form></dialog>
+
+
+<script>
+/* Formpress geometry. Returns standalone SVG with no external references. */
+(function (root) {
+  const turn = 2 * Math.PI;
+  const n = value => Math.round(value * 1000) / 1000;
+  const limit = (v, min, max, fallback) =>
+    Number.isFinite(+v) ? Math.min(max, Math.max(min, +v)) : fallback;
+  const color = (v, fallback) => /^#[0-9a-f]{6}$/i.test(v) ? v : fallback;
+  const presets = [
+    ['Bloom',  16, 48, 34,  18,   0],
+    ['Shutter',12, 72, 36,  62,   0],
+    ['Asterisk', 8, 24, 45, 0,   0],
+    ['Ripple', 24, 28, 36,  24,  15],
+    ['Orbit',   9, 20, 42, -39, -15],
+    ['Flare',  26, 12, 72,  13,   0],
+    ['Fold',    6, 48, 41, -38,   0],
+    ['Ripple', 12, 55, 59, -38,  30]
+  ].map(([style, count, hole, width, twist, angle]) => ({style, count, hole, width, twist, angle}));
+
+  function mark(options = {}) {
+    const {style} = options;
+    const count = Math.round(limit(options.count, 3, 48, 16));
+    const r = 1.65 * limit(options.hole, 0, 100, 48);
+    const w = limit(options.width, 8, 92, 34) / 100;
+    const twist = limit(options.twist, -85, 85, 18);
+    const a = limit(options.angle, -180, 180, 0);
+    const ink = color(options.ink, '#17142b');
+    const paper = color(options.paper, '#b6a3ff');
+    const delta = turn / count;
+    const point = (radius, offset) => n(radius * Math.sin(offset)) + ' ' + n(-radius * Math.cos(offset));
+    const t = twist * turn / 360;
+    const b = w * delta / 2;
+    const R = 219;
+    const mid = (r + R) / 2;
+    const p = point;
+    let base;
+    switch (style) {
+      case 'Shutter':
+        base = '<path d="M' + p(r, -b) + ' L' + p(R, t-b) + ' A219 219 0 0 1 ' +
+          p(R, t+b) + ' L' + p(r, b) + 'Z"/>';
+        break;
+      case 'Asterisk': {
+        const half = Math.min(93, mid * b);
+        base = '<path d="M' + (-n(half)) + ' -' + n(r) + 'h' + n(2*half) +
+          'L' + p(R, t+b/1.7) + ' ' + p(R, t-b/1.7) + 'Z"/>';
+        break;
+      }
+      case 'Ripple':
+        base = '<path d="M' + p(r, -b) + ' Q' + p(mid, t-b) + ' ' + p(R, -b) +
+          ' L' + p(R, b) + ' Q' + p(mid, t+b) + ' ' + p(r, b) + 'Z"/>';
+        break;
+      case 'Orbit':
+        base = '<ellipse cy="-' + n(mid) + '" rx="' + n(Math.min((R-r)/2, mid*b*1.35)) +
+          '" ry="' + n((R-r)/2) + '" transform="rotate(' + n(twist) + ' 0 -' + n(mid) + ')"/>';
+        break;
+      case 'Flare':
+        base = '<path d="M' + p(r, 0) + ' L' + p(mid, t/2-b) + ' ' + p(R, t) + ' ' + p(mid, t/2+b) + 'Z"/>';
+        break;
+      case 'Fold':
+        base = '<path d="M' + p(r, 0) + ' L' + p(mid, t-b) + ' ' + p(R, -b) +
+          ' ' + p(R, b) + ' ' + p(mid, t+b) + ' ' + p(r, 2*b) + 'Z"/>';
+        break;
+      default:
+        base = '<path d="M' + p(r, -b) + ' C' + p(mid, -b*1.2) + ' ' + p(R, t-b*2) +
+          ' ' + p(R, t) + ' C' + p(R, t+b*2) + ' ' + p(mid, b*1.2) + ' ' + p(r, b) + 'Z"/>';
+    }
+    const parts = Array.from({length: count}, (_, i) =>
+      '    <g transform="rotate(' + n(a + i*360/count) + ')">' + base + '</g>').join('\n');
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">\n' +
+      (options.transparent ? '' : '  <rect width="512" height="512" fill="' + paper + '"/>\n') +
+      '  <g transform="translate(256 256)" fill="' + ink + '">\n' + parts + '\n  </g>\n</svg>';
+  }
+  function project(x, radius, yaw) {
+    return 0.5 + (Math.asin(Math.max(-1, Math.min(1, x / radius))) - yaw) / 2;
+  }
+  const api = {mark, presets, project};
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.Formpress = api;
+})(globalThis);
+
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const {mark, presets} = Formpress;
+const controls = [
+  ['count', 'Repetitions', 3, 48, ''],
+  ['hole', 'Opening', 0, 100, '%'],
+  ['width', 'Weight', 8, 92, '%'],
+  ['twist', 'Twist', -85, 85, '°'],
+  ['angle', 'Rotation', -180, 180, '°']
+];
+let choice = 0;
+const start = {ink: '#17142b', paper: '#b6a3ff', transparent: false};
+const state = {...start, ...presets[choice]};
+let timer;
+function notify(text) {
+  $('status').textContent = text;
+  clearTimeout(timer);
+  timer = setTimeout(() => $('status').textContent = '', 2000);
+}
+
+function draw() {
+  $('art').innerHTML = mark({...state, transparent: true});
+  $('sheet').style.background = state.paper;
+  $('sheet').style.color = state.ink;
+  $('style').value = state.style;
+  for (const [id,,,,unit] of controls) {
+    $(id).value = state[id];
+    $(id+'Out').value = state[id] + unit;
+  }
+  for (const id of ['ink', 'paper']) {
+    $(id).value = state[id];
+    $(id+'Code').value = state[id];
+  }
+  $('transparent').checked = state.transparent;
+  [...$('presets').children].forEach((el, i) => {
+    const matches = Object.keys(presets[i]).every(k => state[k] === presets[i][k]);
+    el.setAttribute('aria-pressed', matches);
+  });
+}
+
+for (const name of new Set(presets.map(p => p.style))) $('style').add(new Option(name,name));
+$('style').onchange = e => {state.style = e.target.value; draw()};
+for (const [id, label, min, max] of controls) {
+  const box = document.createElement('label');
+  box.htmlFor = id;
+  box.innerHTML = '<span class="row">'+label+'<output id="'+id+'Out" for="'+id+'"></output></span>' +
+    '<input type="range" id="'+id+'" min="'+min+'" max="'+max+'">';
+  $('sliders').append(box);
+  $(id).oninput = e => {state[id] = +e.target.value; draw()};
+}
+presets.forEach((preset, i) => {
+  const button = document.createElement('button');
+  button.setAttribute('aria-label', preset.style+' · '+preset.count+' repeats');
+  button.innerHTML = mark({...preset, transparent:true});
+  button.onclick = () => {choice = i; Object.assign(state, preset); draw()};
+  $('presets').append(button);
+});
+for (const id of ['ink','paper']) $(id).oninput = e => {state[id] = e.target.value; draw()};
+$('swap').onclick = () => {[state.paper, state.ink] = [state.ink, state.paper]; draw()};
+$('transparent').onchange = e => state.transparent = e.target.checked;
+$('reset').onclick = () => {Object.assign(state, start, presets[choice]); draw()};
+$('random').onclick = () => {
+  const rand = (low, high) => low + Math.floor(Math.random() * (high - low + 1));
+  Object.assign(state, presets[rand(0, presets.length-1)], {
+    count: rand(5, 28), twist: rand(-55, 55), width: rand(20, 66), hole: rand(5, 76)
+  });
+  draw();
+};
+$('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([mark(state)], {type:'image/svg+xml'}));
+  a.download = 'formpress-'+state.style.toLowerCase()+'.svg';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$('copy').onclick = async () => {
+  const svg = mark(state);
+  try {await navigator.clipboard.writeText(svg); notify('SVG copied')}
+  catch {
+    const area = $('manual').querySelector('textarea');
+    area.value = svg;
+    $('manual').showModal();
+    area.select();
+  }
+};
+draw();
+
+</script>
+<script>
+// The same artwork is used on the SVG sheet, at icon size and on a curved label.
+const historyStack = [], futureStack = [];
+let last = {...state}, view = 'mark', yaw = -0.12, gesture, texture;
+const markDraw = draw;
+function remember() {
+  if (Object.keys(state).every(k => state[k] === last[k])) return;
+  historyStack.push(last);
+  if (historyStack.length > 60) historyStack.shift();
+  last = {...state};
+  futureStack.length = 0;
+  refresh();
+}
+function move(from, into) {
+  if (!from.length) return;
+  into.push({...state});
+  Object.assign(state, from.pop());
+  last = {...state};
+  draw();
+}
+$('undo').onclick = () => move(historyStack, futureStack);
+$('redo').onclick = () => move(futureStack, historyStack);
+document.addEventListener('keydown', e => {
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || $('manual').open) return;
+  e.preventDefault();
+  $(e.shiftKey ? 'redo' : 'undo').click();
+});
+for (const el of document.querySelectorAll('#sliders input, #ink, #paper, #transparent, #style'))
+  el.addEventListener('change', remember);
+for (const el of document.querySelectorAll('#presets button,#reset,#swap,#random'))
+  el.addEventListener('click', remember);
+const clamp = (n, low, high) => Math.min(high, Math.max(low,n));
+function paintCan() {
+  const ctx = $('pack').getContext('2d');
+  ctx.clearRect(0,0,1440,1000);
+  ctx.save();
+  ctx.translate(730,501);
+  ctx.scale(1,.125);
+  const shadow=ctx.createRadialGradient(35,3160,1,35,3160,378);
+  shadow.addColorStop(0,'#0007');shadow.addColorStop(1,'#0000');
+  ctx.fillStyle=shadow;ctx.fillRect(-350,2730,800,860);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(720,473);
+  ctx.rotate(-.16);
+  const ellipse = (y, rx, ry, fill) => {
+    ctx.beginPath();ctx.ellipse(0,y,rx,ry,0,0,2*Math.PI);
+    ctx.fillStyle=fill;ctx.fill();
+  };
+  const aluminum=ctx.createLinearGradient(-188,0,188,0);
+  ['#353432','#dddcd8','#777774','#fff','#cac8c3','#646461','#bdbdb7','#3a3b3c','#e7e5df']
+    .forEach((col,i)=>aluminum.addColorStop(i/8,col));
+  ctx.fillStyle=aluminum;
+  ctx.fillRect(-167,360,334,30);
+  ellipse(390,167,18,aluminum);
+  const shape = new Path2D('M-170 -382 Q-165 -364 -195 -326 L-195 340 Q-195 357 -166 386 Q0 419 166 386 Q195 357 195 340 L195 -326 Q165 -364 170 -382Z');
+  ctx.fillStyle=state.paper;
+  ctx.fill(shape);
+  ctx.save();ctx.clip(shape);
+  if (texture) {
+    // Orthographic projection. Each screen column spans a different angular interval.
+    for(let x=-195;x<195;x++) {
+      const u = Formpress.project(x,195,yaw);
+      if (u>=0 && u<1) {
+        const v=Formpress.project(x+1,195,yaw);
+        ctx.drawImage(texture, u*512, 0, Math.max(.5,(v-u)*512), 512, x, -216+20*Math.sqrt(1-(x/195)**2), 1.15, 390);
+      }
+    }
+  }
+  ctx.fillStyle=state.ink;
+  ctx.textAlign='center';
+  ctx.font='bold 17px monospace';
+  ctx.fillText('F O R M P R E S S',0,-246);
+  ctx.font='16px monospace';
+  ctx.fillText('330 mL',0,317);
+  const shade=ctx.createLinearGradient(-195,0,195,0);
+  [[0,'#0008'],[.065,'#0002'],[.15,'#fff2'],[.22,'#fff5'],[.32,'#fff1'],[.48,'#fff0'],[.77,'#0003'],[.94,'#0007'],[1,'#ffffff2e']]
+    .forEach(([pos,col])=>shade.addColorStop(pos,col));
+  ctx.fillStyle=shade;ctx.fillRect(-195,-395,390,800);
+  const neck=ctx.createLinearGradient(0,-390,0,-295);
+  neck.addColorStop(0,'#0008');neck.addColorStop(.55,'#fff3');neck.addColorStop(1,'#fff0');
+  ctx.fillStyle=neck;ctx.fillRect(-195,-390,390,96);
+  ctx.restore();
+  ellipse(-380,174,21,aluminum);ellipse(-389,174,18,'#eceae6');
+  ellipse(-390,167,15,aluminum);ellipse(-389,155,12,'#959593');
+  ellipse(-390,65,8,'#565659');ellipse(-389,35,7,'#eee');
+  ctx.restore();
+}
+function raster(svg) {
+  const img = new Image();
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  return img.decode().then(()=>img);
+}
+let current = 0;
+function refresh() {
+  $('undo').disabled = !historyStack.length;
+  $('redo').disabled = !futureStack.length;
+  $('art').hidden = view!=='mark';
+  $('pack').hidden = view!=='pack';
+  $('icons').hidden = view!=='icon';
+  $('hint').textContent = {mark:'Drag to sculpt', pack:'Drag to rotate the mark', icon:'Actual CSS pixels'}[view];
+  $('png').textContent = view==='pack' ? 'Save mockup PNG ↓' : 'Save PNG ↓';
+  $('scale').hidden = view==='pack';
+  const id=++current;
+  if (view==='pack') {
+    $('sheet').style.background='#e3e1dc';
+    $('sheet').style.color='#17171b';
+    raster(mark({...state,transparent:true})).then(img=>{
+      if(id===current){texture=img;paintCan()}
+    });
+  } else if (view==='icon') {
+    $('icons').replaceChildren();
+    for(const size of [16,24,32,64,128]){
+      const cell=document.createElement('span');
+      cell.innerHTML=mark({...state,transparent:true});
+      const icon=cell.firstElementChild;
+      icon.setAttribute('width',size);
+      icon.setAttribute('height',size);
+      cell.append(size+'px'); $('icons').append(cell);
+    }
+  }
+}
+draw = function(){markDraw();refresh()};
+document.querySelectorAll('[data-view]').forEach(button=>{
+  button.onclick = () => {
+    view=button.dataset.view;
+    document.querySelectorAll('[data-view]').forEach(el=>el.setAttribute('aria-pressed',el===button));
+    draw();
+  };
+});
+$('pack').onkeydown = e => {
+  if(e.key!=='ArrowLeft' && e.key!=='ArrowRight')return;
+  e.preventDefault(); yaw=clamp(yaw+(e.key==='ArrowRight' ? .09 : -.09),-1,1); paintCan();
+};
+for(const el of [$('art'),$('pack')]){
+  el.onpointerdown = e=>{
+    if(gesture || e.button!==0) return;
+    el.setPointerCapture(e.pointerId);
+    gesture={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,hole:state.hole,twist:state.twist};
+  };
+  el.onpointermove = e=>{
+    if(!gesture || gesture.id!==e.pointerId) return;
+    const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y;
+    if(el===$('pack')){
+      yaw=clamp(gesture.yaw+dx*.009,-1,1);paintCan();
+    }else{
+      state.twist=clamp(Math.round(gesture.twist+dx*.45),-85,85);
+      state.hole=clamp(Math.round(gesture.hole-dy*.35),0,100);
+      draw();
+    }
+  };
+  el.onlostpointercapture=e=>{
+    if(gesture?.id===e.pointerId){gesture=null;remember()}
+  };
+}
+$('png').onclick=async()=>{
+  const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+  const pack=view==='pack';
+  const size=Number($('scale').value);
+  if(pack){
+    canvas.width=1440;canvas.height=1000;
+    ctx.fillStyle='#e3e1dc';ctx.fillRect(0,0,1440,1000);
+    ctx.drawImage($('pack'),0,0);
+  }else{
+    canvas.width=canvas.height=size;
+    const svg=mark(state).replace('width="512" height="512"','width="'+size+'" height="'+size+'"');
+    ctx.drawImage(await raster(svg),0,0,size,size);
+  }
+  canvas.toBlob(file=>{
+    if(!file){notify('PNG export unavailable');return}
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(file);
+    link.download=pack?'formpress-proof.png':'formpress-'+size+'.png';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  });
+};
+refresh();
+
+</script>
+</body>
+</html>

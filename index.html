@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dxwnyi · Tools for design and video</title>
+  <meta name="description" content="Seven browser tools by Dxwnyi. Make prints, gradients, marks, fluid typography, spring animations, video covers and kinetic captions.">
+  <meta name="theme-color" content="#121213">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121213'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23ff4936'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --ink: #121213;
+      --paper: #f5f2eb;
+      --sun: #ff4936;
+      --line: #cecac1;
+      --space: clamp(20px, 5.2vw, 88px);
+      --page: 1600px;
+      color: var(--ink);
+      background: var(--paper);
+      font: 16px/1.35 "Helvetica Neue", Helvetica, Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    * { box-sizing: border-box }
+    body, h1, h2, h3, p, ol, figure { margin: 0 }
+    a, button { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+    button { font: inherit; background: transparent; border: 0; padding: 0; cursor: pointer }
+    svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.7; flex: none }
+    :focus-visible { outline: 3px solid #2259c9; outline-offset: 4px }
+    header :focus-visible { outline-color: white }
+    ::selection { background: var(--sun); color: var(--ink) }
+    .wrap { max-width: var(--page); margin: 0 auto; padding: 0 var(--space) }
+    .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-weight: 400; font-size: 12px; letter-spacing: .035em }
+    header { background: var(--ink); color: var(--paper); position: relative; overflow: hidden; isolation: isolate }
+    .hero {
+      position: relative; height: clamp(320px, 27vw, 454px);
+      display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+      padding-bottom: 4px;
+    }
+    #landscape { position: absolute; width: 100%; height: 100%; inset: 0; z-index: -1 }
+    .mark { width: clamp(34px, 3.2vw, 54px); height: auto; stroke: var(--sun); stroke-width: 8; margin-bottom: clamp(16px, 1.55vw, 24px) }
+    h1 { font-size: min(13.45vw, 216px); font-weight: 700; line-height: .87; letter-spacing: -.038em; margin-left: -.064em }
+    .hero p { margin-top: clamp(27px, 2.5vw, 42px); font-size: clamp(12px, 1.08vw, 18px); text-transform: uppercase; letter-spacing: .07em }
+    .hero p span { padding: 0 .58em; color: var(--sun) }
+    .github {
+      position: absolute; right: var(--space); top: 28px; display: inline-flex; gap: .45em;
+      align-items: center; height: 38px; font-size: 15px; font-weight: 500;
+    }
+    .github svg, .launch { transition: transform .2s ease-out }
+    .github:hover svg { transform: translate(3px,-3px); color: var(--sun) }
+    #remix {
+      position: absolute; left: 52%; right: 0; top: 0; bottom: 0; cursor: crosshair;
+      outline-offset: -6px; touch-action: pan-y;
+    }
+    #remix span {
+      opacity: 0; display: flex; width: max-content; align-items: center; gap: 7px; position: absolute;
+      bottom: 20px; right: var(--space); color: var(--ink); background: var(--paper);
+      padding: 9px 13px; font-size: 12px; font-weight: 500; transition: opacity .2s;
+    }
+    #remix:hover span, #remix:focus-visible span { opacity: 1 }
+    .bar, .modes, .modes button, .title, footer .wrap, .top { display: flex; align-items: center }
+    .bar, footer .wrap { justify-content: space-between }
+    .bar { padding: clamp(24px, 2.5vw, 38px) 0 20px }
+    h2 { font-size: clamp(22px, 1.9vw, 31px); font-weight: 600; letter-spacing: -.055em }
+    .title { gap: 11px }
+    .count { color: #77736c; font-size: 13px; align-self: flex-start; margin-top: 3px }
+    .modes { gap: 17px }
+    .modes button { position: relative; color: #65625e; gap: 7px; font-size: 14px; min-height: 38px }
+    .modes button svg { width: 17px; height: 17px }
+    .modes button[aria-pressed=true] { color: var(--ink); font-weight: 600 }
+    .modes button[aria-pressed=true] svg { color: #db3825 }
+    .modes button:hover { color: var(--ink) }
+    .modes[hidden], [hidden] { display: none }
+    ol { list-style: none; padding: 0 }
+    .collection { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 34px 22px }
+    .project { display: grid; align-items: center; grid-template-columns: auto 1fr auto; gap: 13px }
+    .project img { grid-column: 1/-1; width: 100%; display: block; aspect-ratio: 1.52; object-fit: cover; object-position: center top; background: #e4e0d9 }
+    .number { color: #75716b; font-size: 12px }
+    h3 { font-weight: 500; font-size: clamp(23px, 2.2vw, 36px); letter-spacing: -.06em; line-height: 1.05 }
+    .kind { display: none }
+    .launch { width: 22px; height: 22px; stroke-width: 1.65 }
+    .project p { grid-column: 1/-1; font-size: 15px; color: #55524c; max-width: 53ch }
+    .project:hover .launch, .project:focus-visible .launch { color: #d43221; transform: translate(2px, -2px) }
+    .stage { display: none }
+    .index .showcase { display: grid; grid-template-columns: 1fr 1.1fr; gap: min(5vw,76px); align-items: start }
+    .index .collection { display: grid; grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--ink) }
+    .index .collection li { border-bottom: 1px solid var(--line) }
+    .index .project { grid-template-columns: 30px 1fr auto 26px; min-height: clamp(56px, 4.65vw, 77px); padding: 0 4px 0 0; gap: 12px }
+    .index .project img, .index .project p { display: none }
+    .index .kind { display: block; color: #585653; font-size: 14px; margin-right: 12px }
+    .index .launch { justify-self: end; width: 21px; height: 21px }
+    .index .project.active .launch, .index .project.active .number { color: #c72b1d }
+    .index .project.active .number::before { content: ''; width: 8px; height: 8px; background: var(--sun); display: inline-block; border-radius: 50%; margin-right: 5px }
+    .index .project.active h3 { font-weight: 600 }
+    .index .stage { display: block; min-width: 0; position: sticky; top: 16px }
+    .screen { display: block; position: relative; isolation: isolate; overflow: hidden; background: #e4e0d9 }
+    .screen img { width: 100%; height: auto; display: block }
+    .screen span {
+      background: var(--paper); color: var(--ink); position: absolute; bottom: 18px; right: 18px;
+      padding: 12px 16px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 2px 13px #0001; opacity: 0; transform: translateY(3px); transition: opacity .2s, transform .2s;
+    }
+    .screen:hover span, .screen:focus-visible span { opacity: 1; transform: none }
+    figcaption { display: flex; align-items: baseline; gap: 15px; padding-top: 15px; color: #4c4943; font-size: 15px; line-height: 1.4 }
+    figcaption::before { content: ''; width: 22px; height: 2px; margin-top: .68em; flex: none; background: var(--sun); align-self: flex-start }
+    footer { border-top: 1px solid var(--line); margin-top: clamp(38px, 4vw, 68px); font-size: 14px; color: #585653 }
+    footer .wrap { padding-block: 20px }
+    .top { color: var(--ink); padding: 10px 0; gap: 9px }
+    .top:hover svg { transform: translateY(-2px) }
+    @media (max-width: 1040px) {
+      .index .showcase { gap: 3.7vw; grid-template-columns: 1fr 1.04fr }
+      .index .project { min-height: 54px; grid-template-columns: 30px 1fr auto 20px; gap: 7px }
+      .index .kind { font-size: 13px; margin: 0 6px 0 0 }
+      .collection { grid-template-columns: repeat(2,1fr) }
+      .hero { height: 292px }
+      .github { top: 17px }
+    }
+    @media (max-width: 780px) {
+      .hero { height: clamp(255px, 38vw, 292px); padding-bottom: 15px }
+      h1 { font-size: 14.2vw }
+      .bar { padding: 20px 0 16px }
+      .index .showcase { display: block }
+      .index .stage { display: none }
+      .index .project { min-height: 66px; padding: 8px 0; grid-template-columns: 28px auto 1fr auto 24px; gap: 12px }
+      .index .project.active h3 { font-weight: 500 }
+      .index .project.active .number::before { display: none }
+      .index .project.active .number, .index .project.active .launch { color: inherit }
+      .index .project img { display: block; grid-column: 2; grid-row: 1; width: 72px }
+      .index .number { grid-column: 1; grid-row: 1 }
+      .hero p { margin-top: 23px; font-size: 11px }
+      footer { font-size: 13px }
+    }
+    @media (max-width: 570px) {
+      :root { --space: 5vw }
+      .hero { height: 275px; padding-bottom: 71px }
+      h1 { font-size: 16.9vw }
+      .mark { width: 26px; margin-bottom: 17px }
+      .hero p { margin-top: 19px; font-size: 10px; letter-spacing: .04em }
+      .hero p span { padding: 0 3px }
+      #remix { left: 54%; top: 55px }
+      .github { font-size: 14px; top: 17px }
+      .collection { grid-template-columns: 1fr; gap: 30px }
+      .collection .project { gap: 9px }
+      .index .project { grid-template-columns: auto 1fr 20px; grid-template-rows: auto auto; column-gap: 13px; row-gap: 2px; padding: 13px 0 }
+      .index .project img { grid-column: 1; grid-row: 1/3; width: clamp(80px,22vw,115px) }
+      .index .number { display: none }
+      .index .kind { grid-column: 2; grid-row: 2; align-self: start }
+      .index .launch { grid-column: 3; grid-row: 1/3 }
+      .index h3 { font-size: 22px; align-self: end }
+      .modes button { padding: 0 6px; min-width: 36px; justify-content: center }
+      .modes button span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+      .modes button svg { width: 19px; height: 19px }
+      .modes { gap: 3px; margin-right: -6px }
+      .bar { padding: 15px 0 12px }
+      .project p { font-size: 14px }
+      footer .wrap { align-items: center; gap: 24px }
+      .top { flex: none }
+      footer p { max-width: 22ch }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important }
+    }
+    @media (hover: none) { #remix:hover span { opacity: 0 } }
+  </style>
+</head>
+<body id="top">
+  <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 20 20 4M5 4h15v15"/></symbol>
+  </svg>
+  <header>
+    <canvas id="landscape" aria-hidden="true"></canvas>
+    <div class="wrap hero">
+      <svg class="mark" viewBox="0 0 50 50" aria-hidden="true"><path d="M25 0v50M0 25h50M12.5 3.35l25 43.3M3.35 12.5l43.3 25M12.5 46.65l25-43.3M3.35 37.5l43.3-25"/></svg>
+      <h1>Dxwnyi</h1>
+      <p class="mono">Web designer <span>/</span> Visual artist</p>
+      <button id="remix" aria-label="Generate a new landscape" hidden>
+        <span><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 4v7h7"/></svg>New landscape</span>
+      </button>
+      <a class="github" href="https://github.com/DownyiReal">GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
+  </header>
+  <main class="wrap" aria-labelledby="heading">
+    <div class="bar">
+      <div class="title"><h2 id="heading">Creative tools</h2><span class="mono count">07</span></div>
+      <div class="modes" role="group" aria-label="Display mode" hidden>
+        <button id="index" aria-pressed="false" title="Index view"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M0 3h20M0 10h20M0 17h20"/></svg><span>Index</span></button>
+        <button id="gallery" aria-pressed="true" title="Gallery view"><svg viewBox="0 0 20 20" aria-hidden="true" stroke="none" style="fill:currentColor;stroke:none"><path d="M1 1h7v7H1zM12 1h7v7h-7zM1 12h7v7H1zM12 12h7v7h-7z"/></svg><span>Gallery</span></button>
+      </div>
+    </div>
+    <div class="showcase">
+      <ol class="collection">
+        <li>
+          <a class="project" href="tools/inkscreen.html" aria-label="Open Inkscreen, dithering">
+            <img src="inkscreen.jpg" alt="An acid-yellow knot rendered in dots on black paper.">
+            <span class="mono number" aria-hidden="true">01</span>
+            <h3>Inkscreen</h3>
+            <span class="kind">Dithering</span>
+            <svg class="launch" aria-hidden="true"><use href="#arrow"/></svg>
+            <p>Turn a photo into a two-ink print. Choose a dithering pattern and export a PNG.</p>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="tools/meshloom.html" aria-label="Open Meshloom, gradients">
+            <img src="meshloom.jpg" alt="A vermilion and indigo gradient with six editable points.">
+            <span class="mono number" aria-hidden="true">02</span>
+            <h3>Meshloom</h3>
+            <span class="kind">Gradients</span>
+            <svg class="launch" aria-hidden="true"><use href="#arrow"/></svg>
+            <p>Trace the colors in a photo, then drag the mesh to shape a gradient.</p>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="tools/formpress.html" aria-label="Open Formpress, symbols">
+            <img src="formpress.jpg" alt="A lilac can carrying a black pinwheel symbol.">
+            <span class="mono number" aria-hidden="true">03</span>
+            <h3>Formpress</h3>
+            <span class="kind">Symbols</span>
+            <svg class="launch" aria-hidden="true"><use href="#arrow"/></svg>
+            <p>Draw a radial mark, wrap it around a can and take the SVG into your next design.</p>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="tools/typequarry.html" aria-label="Open Typequarry, typography">
+            <img src="typequarry.jpg" alt="Tidal Atlas book cover with a flowing line illustration.">
+            <span class="mono number" aria-hidden="true">04</span>
+            <h3>Typequarry</h3>
+            <span class="kind">Typography</span>
+            <svg class="launch" aria-hidden="true"><use href="#arrow"/></svg>
+            <p>Try a fluid type scale on a book cover and copy the CSS for your site.</p>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="tools/springplot.html" aria-label="Open Springplot, motion">
+            <img src="springplot.jpg" alt="A spring response curve and interactive motion controls.">
+            <span class="mono number" aria-hidden="true">05</span>
+            <h3>Springplot</h3>
+            <span class="kind">Motion</span>
+            <svg class="launch" aria-hidden="true"><use href="#arrow"/></svg>
+            <p>Tune the bounce of an interaction and copy the curve into CSS or JavaScript.</p>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="tools/hookframe.html" aria-label="Open Hookframe, video covers">
+            <img src="hookframe.jpg" alt="A mountain sunset and a filmstrip of the first three seconds.">
+            <span class="mono number" aria-hidden="true">06</span>
+            <h3>Hookframe</h3>
+            <span class="kind">Video covers</span>
+            <svg class="launch" aria-hidden="true"><use href="#arrow"/></svg>
+            <p>Scan the first three seconds of a video and turn a frame into a vertical cover.</p>
+          </a>
+        </li>
+        <li>
+          <a class="project" href="tools/beatcaps.html" aria-label="Open Beatcaps, captions">
+            <img src="beatcaps.jpg" alt="Animated captions laid over a purple sunset.">
+            <span class="mono number" aria-hidden="true">07</span>
+            <h3>Beatcaps</h3>
+            <span class="kind">Captions</span>
+            <svg class="launch" aria-hidden="true"><use href="#arrow"/></svg>
+            <p>Set subtitles in motion and export a green-screen WebM or timed text.</p>
+          </a>
+        </li>
+      </ol>
+      <figure class="stage">
+        <a class="screen" href="tools/inkscreen.html">
+          <img src="inkscreen.jpg" alt="">
+          <span>Open tool <svg aria-hidden="true"><use href="#arrow"/></svg></span>
+        </a>
+        <figcaption></figcaption>
+      </figure>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p>All seven tools run in your browser. Your files stay on your device.</p>
+      <a class="top" href="#top">Back to top <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V2M4 10l8-8 8 8"/></svg></a>
+    </div>
+  </footer>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const main = document.querySelector('main');
+    const cards = [...document.querySelectorAll('.project')];
+    const preview = document.querySelector('.screen');
+    const slide = preview.querySelector('img');
+    let active;
+    function select(card) {
+      if (card === active) return;
+      if (active) active.classList.remove('active');
+      active = card;
+      card.classList.add('active');
+      preview.setAttribute('href', card.getAttribute('href'));
+      preview.setAttribute('aria-label', card.getAttribute('aria-label'));
+      const image = card.querySelector('img');
+      slide.src = image.src;
+      slide.alt = image.alt;
+      document.querySelector('figcaption').textContent = card.querySelector('p').textContent;
+    }
+    function mode(index) {
+      main.classList.toggle('index', index);
+      $('index').setAttribute('aria-pressed', String(index));
+      $('gallery').setAttribute('aria-pressed', String(!index));
+    }
+    for (const [i, card] of cards.entries()) {
+      card.onpointerenter = event => { if (event.pointerType !== 'touch') select(card); };
+      card.onfocus = () => select(card);
+      card.onkeydown = event => {
+        if (event.ctrlKey || event.altKey || event.metaKey) return;
+        const next = {ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: cards.length - 1}[event.key];
+        if (next === undefined) return;
+        event.preventDefault();
+        cards[(next + cards.length) % cards.length].focus();
+      };
+    }
+    $('index').onclick = () => mode(true);
+    $('gallery').onclick = () => mode(false);
+    document.querySelector('.modes').hidden = false;
+    select(cards[0]);
+    mode(true);
+
+    // A small landscape plotter. Each ridge is a stack of interpolated contours.
+    const sky = $('landscape');
+    const ctx = sky.getContext('2d');
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const ink = '#121213', paper = '#f5f2eb';
+    let w, h, phase = 0, drift = 0, target = 0, frame;
+    function draw() {
+      ctx.fillStyle = ink;
+      ctx.fillRect(0, 0, w, h);
+      const phone = w <= 570;
+      const x = w / 2 + Math.min(w,1600) * (phone ? .309 : .243) + h * .03 * drift;
+      const y = h * (phone ? .523 : .459);
+      const r = Math.min(h * .353, w * (phone ? .143 : .124));
+      let seed = 1936;
+      const random = () => (seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296;
+      ctx.fillStyle = paper;
+      for (let i=0; i<w*.05; i++) {
+        const a = w * ((phone ? .61 : .5) + random() * (phone ? .39 : .5));
+        const b = h * (.02 + .85 * random());
+        if (a > w * .73 && b < 74 || a < w * (phone ? .655 : .5)) continue;
+        ctx.beginPath();
+        ctx.arc(a + drift * 3, b, .45 + random() * .95, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const [u,v,size] of [[-.58,.27,9],[.62,.31,6],[-.81,.49,4]]) {
+        const a = x + u * r * 2.45;
+        const b = h * v;
+        if (a < w * (phone ? .65 : .53) || a > w*.93) continue;
+        ctx.beginPath();
+        ctx.moveTo(a, b - size * 1.35);
+        ctx.quadraticCurveTo(a,b,a + size,b);
+        ctx.quadraticCurveTo(a,b,a,b + size * 1.35);
+        ctx.quadraticCurveTo(a,b,a - size,b);
+        ctx.quadraticCurveTo(a,b,a,b - size * 1.35);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ff4936';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
+      const left = phone ? 0 : w / 2 - Math.min(w,1600) * .085;
+      const span = w - left;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = phone ? .85 : 1.02;
+      ctx.strokeStyle = paper;
+      const layers = [
+        [.30,.235,.141, .43,.213],
+        [.76,.417,.14, .28,.33],
+        [.48,.226,.199,.36,.19],
+        [.99,.303,.168,.13,.225]
+      ];
+      for (const [i, [crest, height, spread, shift, frequency]] of layers.entries()) {
+        const n = phone ? 20 : 29;
+        for (let j=0; j<n; j++) {
+          const t = j / (n - 1);
+          ctx.beginPath(); ctx.moveTo(left,h+5);
+          for (let k=0; k<=128; k++) {
+            const u = k / 128;
+            const pivot = crest + Math.sin(phase + i) * .038 + drift * .01 * (i+1) + shift * t * (i%2?.34:-.28);
+            const distance = (u - pivot) / spread;
+            const amplitude = height * Math.exp(-distance * distance * .65);
+            const ripple = Math.sin(12*u + t*frequency*8 + i + phase + drift*.4) * .042;
+            const reach = 1 - Math.exp(-9 * u);
+            const v = 1.04 - reach * (amplitude + ripple + .116 - i*.025 - t*.43);
+            ctx.lineTo(left + span*u, h * (phone ? .3 + v * .7 : v));
+          }
+          if (j === 0) {
+            ctx.lineTo(w,h+5); ctx.lineTo(left,h+5);
+            ctx.fillStyle = ink; ctx.fill();
+          }
+          ctx.stroke();
+        }
+      }
+    }
+    function resize() {
+      w = sky.clientWidth; h = sky.clientHeight;
+      const scale = Math.min(devicePixelRatio || 1, 2);
+      sky.width = Math.round(w * scale); sky.height = Math.round(h * scale);
+      ctx.setTransform(scale,0,0,scale,0,0);
+      draw();
+    }
+    function ease() {
+      drift += .15 * (target - drift);
+      if (Math.abs(target-drift) < .008) drift = target;
+      draw();
+      frame = drift === target ? 0 : requestAnimationFrame(ease);
+    }
+    function move(to) {
+      if (still.matches) return;
+      target = to;
+      if (!frame) frame = requestAnimationFrame(ease);
+    }
+    $('remix').hidden = false;
+    $('remix').onpointermove = event => {
+      const area = $('remix').getBoundingClientRect();
+      move((event.clientX - area.left)/area.width*2 - 1);
+    };
+    $('remix').onpointerleave = () => move(0);
+    $('remix').onclick = () => { phase += 1.83; draw(); };
+    window.addEventListener('resize',resize);
+    resize();
+  </script>
+</body>
+</html>
