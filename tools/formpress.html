@@ -1,8 +1,35 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pwRJOo6F/mZ95iGy+5z/LP3B2cK3TJ3AiFdbsNn3U30=' 'sha256-cgk85W3n6/CnLv1sjIhnrpQtSJSTGzg6z+cXCOhZKpY=' 'sha256-qtJUCCnjQtrpvLnls0ux0UuxjJXtMdznTghbdfZVuOA=' 'sha256-pgAPEgRw5uOP7DjdxqqqloIF25QC3vA/7SrxolAZG1c='; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<!--
+MIT License
+
+Copyright (c) 2026 Dxwnyi (DownyiReal)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Formpress · Radial mark maker</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='%2317142b'%3E%3Crect width='40' height='40' rx='8' fill='%23b6a3ff'/%3E%3Cg transform='translate(4 4) scale(.8)'%3E%3Cpath fill='%2317142b' d='M1 1h38L27 12H1zm0 14h30L19 26H1zm0 14h18L7 40H1z'/%3E%3C/g%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box}
 :root{color:#16161a;background:#faf9f6;--line:#d6d4cf;font:16px/1.3 Arial,Helvetica,sans-serif}
@@ -74,6 +101,8 @@ dialog{max-width:92vw}textarea{width:460px;max-width:76vw;height:180px}
 @media(max-width:740px){#sheet{min-height:min(89vw,53vh)}.switch{margin-bottom:10px}.switch button{padding:9px 8px;font-size:13px}.undos button{font-size:20px;padding:6px}#hint{font-size:10px;bottom:12px}#icons:not([hidden]){inset:8% 7%;gap:16px}}
 @media(prefers-reduced-motion:no-preference){button{transition:background .16s,opacity .18s, transform .16s}button:active{transform:scale(.97)}#presets button:hover{transform:translateY(-3px)}}
 [hidden]{display:none!important}
+#kit{margin-top:20px;width:100%}#kit:disabled{opacity:.5;cursor:progress}
+@media(max-width:740px){#sheet:has(#icons:not([hidden])){min-height:352px}#icons:not([hidden]){inset:8% 7% 15%;row-gap:12px}}
 </style>
 <header>
   <div class="brand"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 40 40"><path fill="currentColor" d="M1 1h38L27 12H1zm0 14h30L19 26H1zm0 14h18L7 40H1z"/></svg>Formpress</div>
@@ -111,6 +140,7 @@ dialog{max-width:92vw}textarea{width:460px;max-width:76vw;height:180px}
   </div>
   <div class="previewOutput"><button id="png">Save PNG ↓</button><select id="scale" aria-label="PNG side in pixels"><option>16</option><option>32</option><option>128</option><option>512</option><option selected>1024</option><option>2048</option></select></div>
   <label class="check"><input type="checkbox" id="transparent"> Export without paper</label>
+  <button id="kit" class="dark" hidden>Download favicon kit <span aria-hidden="true">↓</span></button>
 </section>
 </main>
 <div id="status" role="status"></div>
@@ -287,6 +317,102 @@ draw();
 
 </script>
 <script>
+/* Minimal encoders for a small, deterministic favicon archive. */
+(function (root) {
+  function assemble(parts) {
+    const bytes = new Uint8Array(parts.reduce((size, p) => size + p.byteLength, 0));
+    let offset = 0;
+    for (const part of parts) {
+      bytes.set(part, offset);
+      offset += part.byteLength;
+    }
+    return bytes;
+  }
+
+  // Icon directory entries point at PNG data, including its alpha channel.
+  function ico(frames) {
+    if (!Array.isArray(frames) || !frames.length || frames.length > 256)
+      throw new RangeError('Provide one to 256 PNG icons.');
+    const header = new Uint8Array(6 + frames.length * 16);
+    const v = new DataView(header.buffer);
+    v.setUint16(2, 1, true);
+    v.setUint16(4, frames.length, true);
+    let offset = header.length;
+    const seen = new Set();
+    frames.forEach(({size, png}, i) => {
+      if (!Number.isInteger(size) || size < 1 || size > 256 || seen.has(size) ||
+          !(png instanceof Uint8Array) || !png.length)
+        throw new RangeError('Expected distinct square icons up to 256 px.');
+      seen.add(size);
+      const pos = 6 + 16 * i;
+      // A zero in either one-byte dimension represents 256 px.
+      header[pos] = header[pos + 1] = size % 256;
+      v.setUint16(pos + 4, 1, true);
+      v.setUint16(pos + 6, 32, true);
+      v.setUint32(pos + 8, png.length, true);
+      v.setUint32(pos + 12, offset, true);
+      offset += png.length;
+    });
+    return assemble([header, ...frames.map(f => f.png)]);
+  }
+
+  function crc32(bytes) {
+    let v = -1;
+    for (const byte of bytes) {
+      v ^= byte;
+      for (let bit = 0; bit < 8; bit++)
+        v = (v >>> 1) ^ (v & 1 ? 0xedb88320 : 0);
+    }
+    return (v ^ -1) >>> 0;
+  }
+
+  // Stored entries. Our PNGs are already compressed.
+  function zip(files) {
+    const encoder = new TextEncoder();
+    const local = [], directory = [];
+    let start = 0, length = 0;
+    const list = Object.entries(files);
+    if (!list.length || list.length > 32) throw new RangeError('Expected a small icon set.');
+    for (const [filename, value] of list) {
+      const file = typeof value === 'string' ? encoder.encode(value) : value;
+      if (!/^[a-z0-9][a-z0-9.-]{0,80}$/i.test(filename) ||
+          !(file instanceof Uint8Array) || file.length > 4 * 1024 * 1024)
+        throw new TypeError('Expected a simple filename and a small file.');
+      const name = encoder.encode(filename);
+      const header = new Uint8Array(30), central = new Uint8Array(46);
+      const h = new DataView(header.buffer), d = new DataView(central.buffer);
+      h.setUint32(0, 0x04034b50, true);
+      h.setUint16(4, 20, true);
+      h.setUint16(12, 33, true); // Fixed ZIP epoch, 1980-01-01
+      h.setUint32(14, crc32(file), true);
+      h.setUint32(18, file.length, true);
+      h.setUint32(22, file.length, true);
+      h.setUint16(26, name.length, true);
+      d.setUint32(0, 0x02014b50, true);
+      d.setUint16(4, 20, true);
+      central.set(header.subarray(4), 6);
+      d.setUint32(42, start, true);
+      local.push(header, name, file);
+      directory.push(central, name);
+      start += header.length + name.length + file.length;
+      length += central.length + name.length;
+    }
+    const footer = new Uint8Array(22), end = new DataView(footer.buffer);
+    end.setUint32(0, 0x06054b50, true);
+    end.setUint16(8, list.length, true);
+    end.setUint16(10, list.length, true);
+    end.setUint32(12, length, true);
+    end.setUint32(16, start, true);
+    return assemble([...local, ...directory, footer]);
+  }
+
+  const api = {ico, zip};
+  if (typeof module !== 'undefined') module.exports = api;
+  else root.FormpressIcons = api;
+})(globalThis);
+
+</script>
+<script>
 // The same artwork is used on the SVG sheet, at icon size and on a curved label.
 const historyStack = [], futureStack = [];
 let last = {...state}, view = 'mark', yaw = -0.12, gesture, texture;
@@ -389,6 +515,7 @@ function refresh() {
   $('hint').textContent = {mark:'Drag to sculpt', pack:'Drag to rotate the mark', icon:'Actual CSS pixels'}[view];
   $('png').textContent = view==='pack' ? 'Save mockup PNG ↓' : 'Save PNG ↓';
   $('scale').hidden = view==='pack';
+  $('kit').hidden = view !== 'icon';
   const id=++current;
   if (view==='pack') {
     $('sheet').style.background='#e3e1dc';
@@ -464,6 +591,48 @@ $('png').onclick=async()=>{
   });
 };
 refresh();
+
+$('kit').onclick = async () => {
+  const snapshot = {...state};
+  $('kit').disabled = true;
+  try {
+    async function png(size, transparent = snapshot.transparent) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      const source = await raster(mark({...snapshot, transparent}));
+      ctx.drawImage(source, 0, 0, size, size);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve));
+      if (!blob) throw new Error('PNG unavailable');
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+    const frames = await Promise.all([16,32,48,64].map(async size => ({size, png:await png(size)})));
+    const files = {
+      'favicon.ico': FormpressIcons.ico(frames),
+      'favicon.svg': mark(snapshot),
+      'apple-touch-icon.png': await png(180, false),
+      'icon-192.png': await png(192),
+      'icon-512.png': await png(512),
+      'links.txt': [
+        '<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64">',
+        '<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">',
+        '<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">'
+      ].join('\n') + '\n'
+    };
+    const blob = new Blob([FormpressIcons.zip(files)], {type:'application/zip'});
+    const link = document.createElement('a');
+    link.download = 'formpress-favicons.zip';
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+    notify('Favicon kit ready');
+  } catch {
+    notify('Could not render the icons. Try Download SVG.');
+  } finally {
+    $('kit').disabled = false;
+  }
+};
 
 </script>
 </body>

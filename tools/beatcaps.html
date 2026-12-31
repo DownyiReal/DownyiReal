@@ -2,6 +2,32 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-x6om0CSUgIWac6NVQez+bVxmf15D0ettGNyXaHgV0t8=' 'sha256-Dwou32F6SeOprgH2roAfC/K1pJlrdcqH4oWJnDndNcI=' 'sha256-nFN3w5hMtKrg7k5wbHpwgQ+v7qO9ZhgySc/ZnUr5X7g=' 'sha256-7qMXG2xYAhwrH14k6lI9W2wsW6GoKf7bdMdVeou7szM=' 'sha256-AMukjXAzOhPW6ON34QGojpnietYT9Mzyszl6DBtVZco='; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<!--
+MIT License
+
+Copyright (c) 2026 Dxwnyi (DownyiReal)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Beatcaps · Kinetic subtitles</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='%23b696ff' stroke-width='5' d='M4 10v12M12 2v28M20 6v20M28 10v12'/%3E%3C/svg%3E">
@@ -50,6 +76,7 @@ header, h1, .actions, .row, .swatches, .player, .setting { display: flex; align-
 header, .row, .setting { justify-content: space-between }
 header { padding: 0 var(--pad); height: 82px; border-bottom: 1px solid var(--line) }
 .actions { gap: 10px }
+.actions button { white-space: nowrap }
 .actions svg { margin-right: 5px }
 h1, h2, h3 { margin: 0 }
 h1 { font-size: 32px; letter-spacing: -.065em; gap: 7px }
@@ -201,7 +228,71 @@ kbd { border: 1px solid #625e69; padding: 2px 6px; border-radius: 4px }
   #rhythmDialog { padding: 18px }
   .sync { padding-top: 14px }
 }
+
+/* A single folder button keeps file operations out of the timing workspace. */
+#project { border-color: transparent; color: #d3cedf }
+#project:hover { background: #2c2936; color: #fff }
+#projectDialog { width: min(475px, 94vw) }
+#projectDialog > .row:first-child { margin: 0 }
+#projectDialog [data-close] { font-size: 21px; line-height: 1; padding: 6px 10px }
+#projectDialog p { margin: 12px 0; font-size: 14px }
+#projectDialog p:empty { display: none }
+#projectDialog h3 { font-weight: bold; font-size: 18px; letter-spacing: -.035em }
+#projectDialog #projectSummary, #projectDialog #projectStatus {
+  color: var(--purple);
+  font-size: 13px;
+}
+#projectDialog #projectSummary { font-family: var(--mono) }
+#projectDialog #restoreSummary { font-size: 16px }
+#restorePanel .candidateLabel { margin-top: 0; color: var(--purple); font-weight: bold }
+#projectDialog #restorePanel .candidateLabel { margin-block: 0 7px }
+.fileActions button { flex: 1; padding-inline: 8px; min-height: 42px }
+#assPanel, #restorePanel { margin-top: 23px; border-top: 1px solid var(--line); padding-top: 22px }
+#assPreview, #projectDialog #restorePreview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  background: #121218;
+  padding: 14px 12px;
+  border-radius: 9px;
+  margin-top: 13px;
+  text-align: center;
+  font: bold 20px/1.25 Arial, sans-serif;
+  letter-spacing: -.03em;
+}
+#projectDialog #restorePreview { color: #fff; font-size: 18px }
+#saveAss { width: 100%; color: #e8ddff }
+#saveAss span { margin-left: 5px; color: var(--purple) }
+@media (max-width: 780px) {
+  #project span { display: none }
+  #project svg { margin-right: 0; display: block }
+  #project { border-color: var(--line); padding: 10px }
+}
+@media (min-width: 671px) and (max-width: 750px) {
+  h1 { font-size: 28px }
+  .actions { gap: 7px }
+  .actions button { padding-inline: 12px }
+  .actions button:not(#project) svg { display: none }
+}
+@media (max-width: 670px) {
+  #project { padding: 8px }
+  #projectDialog { padding: 18px }
+}
+@media (max-width: 390px) {
+  header { padding-inline: 10px }
+  .actions { gap: 4px }
+  .actions button { padding-inline: 7px }
+  h1 { font-size: 21px }
+}
+@media (max-width: 330px) {
+  #project, .actions button { padding-inline: 6px }
+  .actions button { font-size: 12px }
+}
 </style>
+  
   
   
   
@@ -214,6 +305,10 @@ kbd { border: 1px solid #625e69; padding: 2px 6px; border-radius: 4px }
       Beatcaps
     </h1>
     <div class="actions">
+      <button id="project" aria-label="Project" aria-haspopup="dialog" title="Save or open a project, or export styled subtitles">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1ZM3 10h18"/></svg>
+        <span>Project</span>
+      </button>
       <button id="import">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 16v5h18v-5"/></svg>
         Import<span> SRT</span>
@@ -300,6 +395,37 @@ kbd { border: 1px solid #625e69; padding: 2px 6px; border-radius: 4px }
       </div>
     </aside>
   </main>
+  <dialog id="projectDialog" aria-labelledby="projectTitle">
+    <div class="row">
+      <h2 id="projectTitle">Project</h2>
+      <button data-close aria-label="Close project panel">×</button>
+    </div>
+    <p id="projectSummary"></p>
+    <p>Keep captions, word timing and style together in a local JSON file. Guide audio stays out of the file.</p>
+    <div class="row fileActions">
+      <button id="openProject">Open JSON</button>
+      <button id="saveProject" class="primary">Save project</button>
+    </div>
+    <input id="projectFile" type="file" accept=".json,application/json" hidden>
+    <section id="restorePanel" aria-label="Review selected project" hidden>
+      <p class="candidateLabel">Selected project</p>
+      <h3 id="restoreSummary"></h3>
+      <p id="restorePreview"></p>
+      <p>Opening replaces your current captions and style, and disconnects any guide audio.</p>
+      <div class="row fileActions">
+        <button id="rejectProject">Cancel</button>
+        <button id="restoreProject" class="primary">Open project</button>
+      </div>
+    </section>
+    <section id="assPanel" aria-labelledby="assTitle">
+      <h3 id="assTitle">Styled subtitles</h3>
+      <div id="assPreview" aria-label="Active word color preview"></div>
+      <p>Keep each phrase on screen and highlight one word at a time. Use this subtitle file with FFmpeg or a compatible player.</p>
+      <button id="saveAss">Save styled ASS <span aria-hidden="true">↓</span></button>
+    </section>
+    <p id="projectStatus" role="status"></p>
+    <p role="alert"></p>
+  </dialog>
   <dialog id="rhythmDialog" aria-labelledby="rhythmTitle">
     <div class="row"><h2 id="rhythmTitle">Word timing</h2><button id="rhythmClose" aria-label="Cancel timing">×</button></div>
     <p>Press <kbd>Space</kbd> or tap once per word. The first tap starts the caption.</p>
@@ -516,6 +642,34 @@ function dusk() {
   return panel
 }
 
+// Canvas and styled subtitles share the same line breaking and safe area.
+function captionLayout(text, size, position, measure) {
+  const gap = size * .26, lineHeight = size * 1.16
+  const lines = []
+  let index = 0
+  for (const paragraph of text.split('\n')) {
+    let line = { width: 0, words: [] }
+    for (const word of paragraph.trim().split(/\s+/)) {
+      if (!word) continue
+      const width = measure(word)
+      if (line.width && line.width + gap + width > 620) {
+        lines.push(line)
+        line = { width: 0, words: [] }
+      }
+      if (line.width) line.width += gap
+      line.words.push({ word, x: line.width, width, index: index++ })
+      line.width += width
+    }
+    lines.push(line)
+  }
+  const scale = Math.min(1, 1060 / (lines.length * lineHeight), ...lines.map(line => 604 / line.width))
+  const half = scale * lines.length * lineHeight / 2 + 38
+  const y = Math.max(half, Math.min(1280 - half, 12.8 * position))
+  return { gap, lineHeight, lines, scale, y }
+}
+
+if (typeof module !== 'undefined') module.exports = { captionLayout }
+
 function paint(ctx, cue, time, options, landscape) {
   const { bg, style, accent, size, position, reduced } = options
   if (bg === 'dusk') ctx.drawImage(landscape, 0, 0)
@@ -533,27 +687,8 @@ function paint(ctx, cue, time, options, landscape) {
   ctx.textBaseline = 'middle'
   ctx.lineJoin = 'round'
   ctx.lineWidth = size * .075
-  const gap = size * .26, lineHeight = size * 1.16
-  const lines = []
-  let index = 0
-  for (const paragraph of text.split('\n')) {
-    let line = { width: 0, words: [] }
-    for (const word of paragraph.trim().split(/\s+/)) {
-      if (!word) continue
-      const width = ctx.measureText(word).width
-      if (line.width && line.width + gap + width > 620) {
-        lines.push(line)
-        line = { width: 0, words: [] }
-      }
-      if (line.width) line.width += gap
-      line.words.push({ word, x: line.width, width, index: index++ })
-      line.width += width
-    }
-    lines.push(line)
-  }
-  const scale = Math.min(1, 1060 / (lines.length * lineHeight), ...lines.map(line => 604 / line.width))
-  const half = scale * lines.length * lineHeight / 2 + 38
-  ctx.translate(360, Math.max(half, Math.min(1280 - half, 12.8 * position)))
+  const { gap, lineHeight, lines, scale, y } = captionLayout(text, size, position, word => ctx.measureText(word).width)
+  ctx.translate(360, y)
   ctx.scale(scale, scale)
   ctx.textAlign = 'center'
   for (const [i, line] of lines.entries()) {
@@ -586,6 +721,185 @@ function paint(ctx, cue, time, options, landscape) {
   }
   ctx.restore()
 }
+
+</script>
+<script>
+'use strict'
+
+// Pure, offline file formats. No browser storage, media or file handles enter
+// the saved document. The Node entry point supports tests and batch exports.
+const BeatcapsFiles = (() => {
+  const node = typeof module !== 'undefined' && module.exports
+  const timing = node ? require('./srt.js') : { validate, wordBoundaries }
+  const layout = node ? require('./render.js').captionLayout : captionLayout
+  const format = 'beatcaps'
+  const version = 1
+  const maxBytes = 8 * 1024 * 1024
+  const encoder = new TextEncoder()
+  const styles = ['pop', 'marker', 'type', 'echo']
+  const swatches = ['#ffe15c', '#ff94d8', '#74f6e2', '#c1a6ff', '#ffffff']
+  const backgrounds = ['dusk', 'green', 'black']
+
+  function exactFields(record, fields, label) {
+    if (!record || typeof record !== 'object' || Array.isArray(record) ||
+        Object.keys(record).length !== fields.length ||
+        fields.some(key => !Object.hasOwn(record, key))) {
+      throw new Error(label + ' has missing or unrecognized fields.')
+    }
+  }
+
+  function checkDocument(doc) {
+    exactFields(doc, ['format', 'version', 'settings', 'cues'], 'Project')
+    if (doc.format !== format) throw new Error('Choose a Beatcaps JSON project.')
+    if (doc.version !== version) throw new Error('This editor supports Beatcaps project version 1.')
+    const { settings, cues } = doc
+    exactFields(settings, ['style', 'accent', 'size', 'position', 'bg'], 'Style')
+    if (!styles.includes(settings.style) || !swatches.includes(settings.accent) ||
+        !backgrounds.includes(settings.bg)) {
+      throw new Error('Unrecognized style, accent color or backdrop.')
+    }
+    const inRange = (v, min, max) => Number.isInteger(v) && v >= min && v <= max
+    if (!inRange(settings.size, 42, 155) || !inRange(settings.position, 8, 92)) {
+      throw new Error('Use a font size from 42 to 155 and a position from 8 to 92.')
+    }
+    if (!Array.isArray(cues) || !cues.length || cues.length > 10000) {
+      throw new Error('A project needs 1 to 10,000 captions.')
+    }
+    for (const [i, cue] of cues.entries()) {
+      const label = 'Caption ' + (i + 1)
+      const timed = cue != null && Object.hasOwn(cue, 'onsets')
+      const fields = ['start', 'end', 'text']
+      if (timed) fields.push('onsets')
+      exactFields(cue, fields, label)
+      if (typeof cue.text !== 'string' || cue.text.length > 4096 ||
+          /[\x00-\x08\x0b-\x1f\x7f\ud800-\udfff]/u.test(cue.text)) {
+        throw new Error(label + ' needs plain text of up to 4,096 characters.')
+      }
+      if (timed && !Array.isArray(cue.onsets)) {
+        throw new Error(label + ' needs a list of word start times.')
+      }
+    }
+    timing.validate(cues)
+    for (const [i, cue] of cues.entries()) {
+      if (!cue.onsets) continue
+      try { timing.wordBoundaries(cue) }
+      catch { throw new Error('Check the word starts in caption ' + (i + 1) + '.') }
+    }
+    return doc
+  }
+
+  // Explicit projection is intentional. Future editor fields and local
+  // preferences stay out of exported files unless added to this schema.
+  function snapshot(cues, { style, accent, size, position, bg }) {
+    const settings = { style, accent, size, position, bg }
+    const items = cues.map(({ start, end, text, onsets }) => {
+      const item = { start, end, text }
+      if (onsets !== undefined) item.onsets = onsets
+      return item
+    })
+    return checkDocument({ format, version, settings, cues: items })
+  }
+
+  function checkSize(text) {
+    if (text.length > maxBytes || encoder.encode(text).length > maxBytes) {
+      throw new Error('Choose a project of 8 MiB or less.')
+    }
+  }
+  function serializeProject(cues, settings) {
+    const text = JSON.stringify(snapshot(cues, settings)) + '\n'
+    checkSize(text)
+    return text
+  }
+  function parseProject(text) {
+    if (typeof text !== 'string') throw new TypeError('Expected JSON text.')
+    checkSize(text)
+    let doc
+    try { doc = JSON.parse(text.replace(/^\uFEFF/, '')) }
+    catch { throw new Error('The file is not valid JSON.') }
+    return checkDocument(doc)
+  }
+
+  // ASS stores timestamps in centiseconds. Quantize each shared boundary
+  // only once, so adjacent events cannot overlap or pick up rounding gaps.
+  function assTime(cs) {
+    const pad = n => String(n).padStart(2, '0')
+    return Math.floor(cs / 360000) + ':' + pad(Math.floor(cs / 6000) % 60) +
+      ':' + pad(Math.floor(cs / 100) % 60) + '.' + pad(cs % 100)
+  }
+  function bgr(hex) {
+    return (hex.slice(5) + hex.slice(3, 5) + hex.slice(1, 3)).toUpperCase()
+  }
+  function literal(word) {
+    // libass recognizes escaped braces. A zero-width word joiner after
+    // literal backslashes keeps user text such as "\N" from changing layout.
+    return word.replace(/[\\{}]/g, c => c === '\\' ? '\\' + '\u2060' : '\\' + c)
+  }
+
+  function serializeAss(cues, options, measure) {
+    const { settings, cues: items } = snapshot(cues, options)
+    const { style, size, position, accent } = settings
+    const font = style === 'type' ? 'Courier New' : 'Arial'
+    const active = bgr(accent)
+    const normal = bgr(accent === '#ffffff' ? '#bcb6ce' : '#ffffff')
+    const rows = [
+      '[Script Info]',
+      'ScriptType: v4.00+',
+      'PlayResX: 720',
+      'PlayResY: 1280',
+      'ScaledBorderAndShadow: yes',
+      'WrapStyle: 2',
+      '',
+      '[V4+ Styles]',
+      'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
+      'Style: Caption,' + font + ',' + size + ',&H00' + normal + ',&H00' + active +
+        ',&H00200B11,&H00000000,-1,0,0,0,100,100,0,0,1,4,0,5,0,0,0,1',
+      '',
+      '[Events]',
+      'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text'
+    ]
+    const width = measure || (word => Array.from(word).length * size * .66)
+    let bytes = 1024
+    for (const [index, item] of items.entries()) {
+      const edges = timing.wordBoundaries(item).map(t => Math.round(t / 10))
+      const { lines, scale, y } = layout(item.text, size, position, width)
+      const fs = Math.max(1, Math.floor(size * scale))
+      const border = Math.max(1, Math.round(fs * .04))
+      const positionTag = '{\\pos(360,' + Math.round(y) + ')\\fs' + fs + '\\bord' + border + '}'
+      const tokens = []
+      let phrase = ''
+      for (const [lineIndex, line] of lines.entries()) {
+        if (lineIndex) phrase += '\\N'
+        for (const [j, item] of line.words.entries()) {
+          if (j) phrase += ' '
+          const start = phrase.length
+          phrase += literal(item.word)
+          tokens.push([start, phrase.length])
+        }
+      }
+      const highlight = '{\\1c&H' + active + '&}'
+      const reset = '{\\1c&H' + normal + '&}'
+      for (const [i, [start, end]] of tokens.entries()) {
+        if (edges[i] >= edges[i + 1]) {
+          throw new Error('Caption ' + (index + 1) + ', word ' + (i + 1) +
+            ' disappears at ASS precision. Space word starts at least 10 ms apart.')
+        }
+        // Repeat the full phrase for each time slice. Only one word is lit
+        // at a time, unlike a cumulative karaoke sweep.
+        const text = phrase.slice(0, start) + highlight + phrase.slice(start, end) + reset + phrase.slice(end)
+        const row = 'Dialogue: 0,' + assTime(edges[i]) + ',' + assTime(edges[i + 1]) +
+          ',Caption,,0,0,0,,' + positionTag + text
+        bytes += encoder.encode(row).length + 1
+        if (bytes > 32 * 1024 * 1024) throw new Error('Split long captions to keep ASS below 32 MiB.')
+        rows.push(row)
+      }
+    }
+    return rows.join('\n') + '\n'
+  }
+
+  return { parseProject, serializeProject, serializeAss, maxBytes }
+})()
+
+if (typeof module !== 'undefined') module.exports = BeatcapsFiles
 
 </script>
 <script>
@@ -688,29 +1002,39 @@ function buildList(t) {
   })
   seek(t)
 }
-for (const name of ['style', 'color', 'bg']) {
-  const controls = document.querySelectorAll('[data-' + name + ']')
-  for (const button of controls) {
-    const value = button.dataset[name]
-    if (name === 'color') button.style.backgroundColor = value
+const optionNames = { style: 'style', color: 'accent', bg: 'bg' }
+function displaySettings() {
+  document.documentElement.style.setProperty('--accent', options.accent)
+  for (const [name, key] of Object.entries(optionNames)) {
+    for (const button of document.querySelectorAll('[data-' + name + ']')) {
+      button.setAttribute('aria-pressed', String(options[key] === button.dataset[name]))
+    }
+  }
+  for (const name of ['size', 'position']) {
+    $(name).value = options[name]
+    slider($(name))
+    $(name + 'Val').textContent = options[name] + (name === 'size' ? ' px' : '%')
+  }
+}
+for (const [name, key] of Object.entries(optionNames)) {
+  for (const button of document.querySelectorAll('[data-' + name + ']')) {
+    if (name === 'color') button.style.backgroundColor = button.dataset.color
     button.onclick = () => {
-      options[name === 'color' ? 'accent' : name] = value
-      if (name === 'color') document.documentElement.style.setProperty('--accent', value)
-      for (const other of controls) other.setAttribute('aria-pressed', String(other === button))
+      options[key] = button.dataset[name]
+      displaySettings()
       draw()
     }
   }
 }
 for (const name of ['size', 'position']) {
-  const control = $(name)
-  control.oninput = () => {
-    options[name] = +control.value
-    slider(control)
-    $(name + 'Val').textContent = control.value + (name === 'size' ? ' px' : '%')
+  $(name).oninput = () => {
+    options[name] = +$(name).value
+    displaySettings()
     draw()
   }
-  control.oninput()
 }
+displaySettings()
+
 for (const button of document.querySelectorAll('[data-close]')) {
   button.onclick = () => button.closest('dialog').close()
 }
@@ -773,9 +1097,12 @@ $('load').onclick = () => {
 }
 $('save').onclick = () => saveSrt(cues, 'beatcaps.srt')
 function saveSrt(items, filename) {
+  downloadText(serializeSrt(items), filename)
+}
+function downloadText(contents, filename, type = 'text/plain') {
   const link = document.createElement('a')
   link.download = filename
-  link.href = URL.createObjectURL(new Blob([serializeSrt(items)], { type: 'text/plain;charset=utf-8' }))
+  link.href = URL.createObjectURL(new Blob([contents], { type: type + ';charset=utf-8' }))
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 }
@@ -806,6 +1133,37 @@ $('cancel').onclick = () => recorder ? abort() : $('recordDialog').close()
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && recorder) abort()
 })
+// Streaming WebM often has no duration header. Seeking past the end
+// lets the browser find its last frame. This check is advisory only.
+function checkRecording(url, expectedMs) {
+  const probe = document.createElement('video')
+  probe.muted = true
+  const timer = setTimeout(() => finish(NaN), 5000)
+  function finish(seconds) {
+    clearTimeout(timer)
+    probe.onerror = probe.onloadedmetadata = probe.onseeked = null
+    probe.removeAttribute('src')
+    probe.load()
+    if (url !== downloadURL || $('download').hidden) return
+    const ms = seconds * 1000
+    if (!Number.isFinite(ms) || ms <= 0) {
+      $('status').textContent = 'Check the clip before use. The browser could not verify its duration.'
+    } else if (Math.abs(ms - expectedMs) > Math.max(300, .04 * expectedMs)) {
+      $('status').textContent = 'Timing mismatch. The clip measures ' + short(ms) + ' for a ' +
+        short(expectedMs) + ' timeline. Retry with fewer apps open or use Project → Save styled ASS.'
+    } else {
+      $('status').textContent = 'Recording ready. Check word alignment in your editor.'
+    }
+  }
+  probe.onerror = () => finish(NaN)
+  probe.onloadedmetadata = () => {
+    if (Number.isFinite(probe.duration)) finish(probe.duration)
+    else probe.currentTime = 1e9
+  }
+  probe.onseeked = () => finish(probe.duration)
+  probe.src = url
+}
+
 $('record').onclick = () => {
   if (!supported || recorder) return
   const output = document.createElement('canvas')
@@ -845,7 +1203,8 @@ $('record').onclick = () => {
       $('download').href = downloadURL
       $('download').hidden = false
       $('record').hidden = true
-      $('status').textContent = 'Recording ready.'
+      $('status').textContent = 'Checking the recording duration…'
+      checkRecording(downloadURL, duration())
     }
     cancelled = false
     $('record').disabled = true
@@ -875,6 +1234,117 @@ $('record').onclick = () => {
 }
 buildList(time)
 
+// A project is only applied after complete validation and an explicit choice.
+// A stale read must never overwrite a later file selection or a closed panel.
+const projectDialog = $('projectDialog')
+let pendingProject, readId = 0
+function projectMessage(message = '', error = false) {
+  $('projectStatus').textContent = error ? '' : message
+  feedback('projectDialog', error ? message : '')
+}
+function clearCandidate() {
+  readId++
+  pendingProject = null
+  $('projectFile').value = ''
+  $('restorePanel').hidden = true
+  $('restorePreview').textContent = ''
+  $('assPanel').hidden = false
+  projectMessage()
+}
+function projectSummary(items) {
+  const count = items.length
+  const timed = items.filter(item => item.onsets).length
+  return count + (count === 1 ? ' caption' : ' captions') + ' · ' +
+    timed + ' hand-timed · ' + short(items.at(-1).end)
+}
+function previewAss() {
+  const item = cues[selected] || cues[0]
+  const current = selected < 0 ? 0 : Math.floor(wordProgress(item, time))
+  const preview = $('assPreview')
+  preview.replaceChildren()
+  preview.style.color = options.accent === '#ffffff' ? '#bcb6ce' : '#ffffff'
+  preview.style.fontFamily = options.style === 'type' ? 'monospace' : 'Arial, sans-serif'
+  let i = 0
+  for (const part of item.text.split(/(\s+)/)) {
+    if (!part.trim()) { preview.append(part); continue }
+    const token = document.createElement('span')
+    token.textContent = part
+    if (i++ === current) token.style.color = options.accent
+    preview.append(token)
+  }
+}
+$('project').onclick = () => {
+  pause()
+  clearCandidate()
+  $('projectSummary').textContent = projectSummary(cues)
+  previewAss()
+  projectDialog.showModal()
+}
+projectDialog.onclose = clearCandidate
+$('saveProject').onclick = () => {
+  try {
+    downloadText(BeatcapsFiles.serializeProject(cues, options), 'beatcaps.json', 'application/json')
+    projectMessage('Project download requested.')
+  } catch (e) { projectMessage(e.message, true) }
+}
+$('openProject').onclick = () => $('projectFile').click()
+$('projectFile').onchange = async () => {
+  const file = $('projectFile').files[0]
+  if (!file) return
+  clearCandidate()
+  const request = readId
+  projectMessage('Checking the project…')
+  try {
+    if (file.size > BeatcapsFiles.maxBytes) throw new Error('Choose a project of 8 MiB or less.')
+    const bytes = await file.arrayBuffer()
+    if (request !== readId || !projectDialog.open) return
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    const parsed = BeatcapsFiles.parseProject(text)
+    pendingProject = parsed
+    $('restoreSummary').textContent = projectSummary(parsed.cues)
+    $('restorePreview').textContent = parsed.cues[0].text
+    $('restorePanel').hidden = false
+    $('assPanel').hidden = true
+    projectMessage()
+    $('rejectProject').focus()
+  } catch (e) {
+    if (request !== readId || !projectDialog.open) return
+    projectMessage(e instanceof TypeError ? 'Use a UTF-8 JSON file.' : e.message, true)
+  }
+}
+$('rejectProject').onclick = () => {
+  clearCandidate()
+  $('openProject').focus()
+}
+$('restoreProject').onclick = () => {
+  if (!pendingProject) return
+  pause()
+  // Keep the current device's reduced-motion preference.
+  Object.assign(options, pendingProject.settings)
+  cues = pendingProject.cues
+  displaySettings()
+  first = true
+  buildList(cues[0].start)
+  forgetGuide('Add guide audio to hear the beat as you tap.')
+  if (downloadURL) {
+    URL.revokeObjectURL(downloadURL)
+    downloadURL = null
+    $('download').removeAttribute('href')
+  }
+  $('splitStatus').textContent = 'Project loaded. Word timing and style restored.'
+  projectDialog.close()
+}
+$('saveAss').onclick = () => {
+  try {
+    const probe = document.createElement('canvas').getContext('2d')
+    const font = options.style === 'type' ? '"Courier New", monospace' : 'Arial, sans-serif'
+    probe.font = 'bold ' + options.size + 'px ' + font
+    const ass = BeatcapsFiles.serializeAss(cues, options, word => probe.measureText(word).width)
+    downloadText(ass, 'beatcaps.ass')
+    projectMessage('ASS download requested. Timing is rounded to 10 ms.')
+  } catch (e) { projectMessage(e.message, true) }
+}
+
 </script>
 <script>
 'use strict'
@@ -885,7 +1355,11 @@ const guide = $('guide')
 let guideURL, guideOffset = 0
 function forgetGuide(message) {
   guide.pause()
+  guide.onerror = null
+  guide.onloadedmetadata = null
   guide.removeAttribute('src')
+  guide.load()
+  guideOffset = 0
   if (guideURL) URL.revokeObjectURL(guideURL)
   guideURL = null
   $('guideStatus').textContent = message
@@ -1103,7 +1577,7 @@ $('commitTiming').onclick = () => {
   first = false
   buildList(cue.start)
   rhythmDialog.close()
-  $('splitStatus').textContent = 'Timing applied. The WebM and word SRT will use it.'
+  $('splitStatus').textContent = 'Timing applied. Save a project to keep it.'
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && mode) refresh('Timing stopped while the tab was hidden.')

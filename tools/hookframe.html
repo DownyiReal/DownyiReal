@@ -2,8 +2,35 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-k6irUwflUHXKcRuWS9Qz7WbK5vvNsCYvTqV87lXVSgA=' 'sha256-pp44e/dipHQEPYVr6/Lq0rfyxZF/mnODMb0P2B+aXYs=' 'sha256-SsILO2qkhRPYkvwD5cjDh5dEY/Kv3HMeV96+vR2SvEM='; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; font-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<!--
+MIT License
+
+Copyright (c) 2026 Dxwnyi (DownyiReal)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hookframe | Short video cover editor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='%23ff563c'%3E%3Crect width='40' height='40' rx='8' fill='%23fff8ed'/%3E%3Cg transform='translate(4 4) scale(.8)'%3E%3Cpath fill='%23ff563c' d='M1 1h7v36H1zm10 0 23 18-23 18zm24 0h6v36h-6z'/%3E%3C/g%3E%3C/svg%3E">
   <style>
 :root{--accent:#fa4b32;--line:#d5d2cb;--ink:#191a18;--paper:#f7f6f1;--mono:13px 'Courier New',monospace}
 *{box-sizing:border-box}
@@ -121,6 +148,80 @@ fieldset{position:relative;margin:19px 0;padding:19px 0}
 #changes button:nth-child(-n+4):is(:hover,:focus-visible):enabled:after{left:0;transform:none}
 #changes button:nth-child(n+7):is(:hover,:focus-visible):enabled:after{left:auto;right:0;transform:none}
 @media(max-width:450px){#changes button:is(:hover,:focus-visible):enabled:after{white-space:normal;width:142px;font-size:11px}}
+
+/* Cover comparison keeps the two original files at export resolution.
+   Only the dimensions of the previews change with the selected grid. */
+.foot{gap:8px}
+#pin{height:36px;font-size:13px;color:var(--ink);padding:0 12px}
+#pin canvas{width:15px;height:26px;margin-right:8px;border-radius:2px}
+#pin.pinned{background:#fff;border-color:#aaa99f}
+#pin.pinned:hover{background:#eeeae2}
+#compare{background:var(--paper);color:var(--ink);border:0;border-radius:16px;padding:24px;width:min(410px,100vw - 24px);max-width:100%;max-height:calc(100dvh - 24px);box-shadow:0 24px 80px #10111455}
+#compare::backdrop{background:#11120fde}
+#compare-heading{font-size:27px;letter-spacing:-.05em}
+#close-compare{width:38px;height:38px;margin-right:-7px;flex-shrink:0;border:0;padding:0}
+#close-compare svg{margin:0;width:20px}
+#compare-help{margin:4px 0 18px;font-size:14px}
+.grid-controls{gap:8px}
+#scale{gap:2px;padding:3px}
+#scale label{padding:9px 11px;font-size:13px;white-space:nowrap}
+#dimensions{font:var(--mono);color:#54554e;white-space:nowrap}
+#candidates{display:grid;grid-template-columns:repeat(2,minmax(0,162px));justify-content:center;gap:18px;margin:22px 4px;align-items:start}
+#candidates.compact{grid-template-columns:repeat(2,minmax(0,108px))}
+#candidates label{position:relative;display:grid;gap:6px;min-width:0}
+#candidates canvas{display:block;width:100%;height:auto;border-radius:8px;outline:1px solid #0002}
+#candidates input{position:absolute;margin:0;width:100%;height:100%;opacity:0}
+#candidates input:checked+canvas{outline:2px solid var(--ink);outline-offset:3px}
+#candidates input:focus-visible+canvas{outline-color:#3374ec}
+.variant{display:flex;align-items:center;font-size:13px;font-weight:600;gap:7px;margin-top:8px}
+.variant b{display:grid;place-items:center;line-height:1;width:22px;height:22px;border-radius:50%;border:1px solid #a8a99f}
+#candidates input:checked~.variant b{background:var(--ink);color:#fff;border-color:transparent}
+.sample-time{font:var(--mono);font-size:12px;color:#66675f;margin-left:29px}
+.choices{gap:10px}
+.choices button{flex:1;height:44px}
+#export-choice{background:var(--ink);color:white;border-color:transparent}
+#export-choice:hover{background:#43453d}
+.compare-foot{margin:9px 0 -12px;font-size:12px;color:#696b64}
+#discard{padding:0 9px;margin-left:-9px;color:#7e301f;border:0;font-size:13px}
+#compare-status{color:#7e301f;margin-top:16px}
+#compare button:disabled,#pin:disabled{opacity:.55;cursor:progress}
+@media(max-width:850px){
+  #sheet,#pin{min-height:44px}
+  #compare{padding:18px}
+  #scale label{padding:12px 9px}
+  #close-compare{width:44px;height:44px}
+}
+@media(max-width:420px){
+  #pin,#sheet{padding:0 8px;font-size:12px}
+  #pin svg,#pin canvas{margin-right:5px}
+  #compare-heading{font-size:24px}
+  #compare-help{font-size:13px}
+  .choices button{padding:0 7px}
+}
+@media(max-width:355px){
+  #compare{padding:14px}
+  #scale label{font-size:12px;padding:11px 6px}
+  #dimensions{font-size:11px}
+  #candidates{gap:14px}
+  #pin,#sheet{padding:0 5px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #compare[open]{animation:reveal .16s ease-out}
+  @keyframes reveal{from{opacity:0;transform:translateY(8px) scale(.99)}}
+  #candidates canvas{transition:transform .16s}
+  #candidates label:hover canvas{transform:translateY(-2px)}
+}
+@media(min-width:560px) and (max-height:510px){
+  #compare[open]{display:grid;grid-template-columns:1fr 1fr;width:min(734px,100vw - 24px);column-gap:20px;align-items:center;padding:16px}
+  #candidates{grid-column:1;grid-row:1 / span 6;grid-template-columns:repeat(2,minmax(0,min(145px,31dvh)));margin:0 4px;gap:14px}
+  #candidates.compact{grid-template-columns:repeat(2,minmax(0,min(100px,23dvh)))}
+  #compare-heading{font-size:23px}
+  #compare-help{font-size:13px;margin:2px 0 8px}
+  #scale label{font-size:12px;padding:11px 6px}
+  #dimensions{font-size:11px}
+  .choices,.compare-foot{margin:8px 0 0}
+  .choices button{padding:0 7px}
+}
 </style>
   
   
@@ -130,7 +231,7 @@ fieldset{position:relative;margin:19px 0;padding:19px 0}
   <header>
     <h1><svg viewBox="0 0 42 38" aria-hidden="true"><path fill="currentColor" d="M1 1h7v36H1zm10 0 23 18-23 18zm24 0h6v36h-6z"/></svg>Hookframe</h1>
     <input id="file" type="file" accept="video/*" hidden>
-    <button id="open"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Open<span> video</span></button>
+    <button id="open" title="Open a local video or drop it anywhere"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Open<span> video</span></button>
     <button id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Export<span> cover</span></button>
   </header>
   <main>
@@ -182,9 +283,57 @@ fieldset{position:relative;margin:19px 0;padding:19px 0}
         <label>Position<select id="position"><option>Top</option><option>Center</option><option>Bottom</option></select></label>
         <label>Video fit<select id="fit"><option>Crop</option><option>Contain</option></select></label>
       </div>
-      <div class="row foot"><span>Drop a video anywhere</span><button id="sheet" disabled><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM9 5v14m6-14v14M3 12h18"/></svg>Export contact sheet</button></div>
+      <div class="row foot">
+        <button id="pin" title="Save this cover in memory, then edit a second version">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8m-7 0v7l-4 5h14l-4-5V3m-3 12v6"/></svg>
+          <canvas width="54" height="96" hidden aria-hidden="true"></canvas>
+          <span>Pin cover A</span>
+        </button>
+        <button id="sheet" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM9 5v14m6-14v14M3 12h18"/></svg>Export contact sheet
+        </button>
+      </div>
     </section>
   </main>
+  <dialog id="compare" aria-labelledby="compare-heading" aria-describedby="compare-help">
+    <div class="row">
+      <h2 id="compare-heading">Compare covers</h2>
+      <button id="close-compare" aria-label="Close comparison">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg>
+      </button>
+    </div>
+    <p id="compare-help">Pick the cover that reads best at phone size.</p>
+    <div class="row grid-controls">
+      <div id="scale" class="group" role="radiogroup" aria-label="Phone grid">
+        <label><input type="radio" name="grid" value="2" checked>2 columns</label>
+        <label><input type="radio" name="grid" value="3">3 columns</label>
+      </div>
+      <output id="dimensions" aria-label="Thumbnail size"></output>
+    </div>
+    <div id="candidates" role="radiogroup" aria-label="Cover to edit or export">
+      <label>
+        <input type="radio" name="candidate" value="A">
+        <canvas id="cover-A" width="486" height="864"></canvas>
+        <span class="variant"><b>A</b><span id="role-A"></span></span>
+        <span id="time-A" class="sample-time"></span>
+      </label>
+      <label>
+        <input type="radio" name="candidate" value="B">
+        <canvas id="cover-B" width="486" height="864"></canvas>
+        <span class="variant"><b>B</b><span id="role-B"></span></span>
+        <span id="time-B" class="sample-time"></span>
+      </label>
+    </div>
+    <div class="row choices">
+      <button id="edit-choice">Edit B</button>
+      <button id="export-choice"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Export B</span></button>
+    </div>
+    <div class="row compare-foot">
+      <button id="discard">Unpin A</button>
+      <span>PNG · 1080 × 1920</span>
+    </div>
+    <p id="compare-status" role="status" hidden></p>
+  </dialog>
   <div id="notice" role="status"></div>
 
 
@@ -221,6 +370,19 @@ fieldset{position:relative;margin:19px 0;padding:19px 0}
       lines.push(line);
     }
     return lines;
+  }
+
+  // Keep ordinary words together at thumbnail size. Very long strings may
+  // wrap rather than forcing every other word down to an unreadable size.
+  function titleLayout(text, measure) {
+    const words = text.trim().split(/\s+/);
+    const widest = Math.max(1, ...words.map(word => measure(word, 265)));
+    let size = Math.min(265, Math.max(100, Math.floor(759 * 265 / widest)));
+    while (true) {
+      const lines = wrap(text, 760, value => measure(value, size));
+      if (lines.length * size <= 640 || size <= 8) return { lines, size };
+      size -= 3;
+    }
   }
 
   function sampleTimes(seconds, count) {
@@ -269,7 +431,7 @@ fieldset{position:relative;margin:19px 0;padding:19px 0}
     return advantage >= 0 ? '#fff7df' : '#111111';
   }
 
-  const api = { fit, wrap, sampleTimes, difference, overflow, chooseInk };
+  const api = { fit, wrap, titleLayout, sampleTimes, difference, overflow, chooseInk };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Frame = api;
 })(globalThis);
@@ -390,7 +552,7 @@ const guides = {
   square: [21.875, 0, 21.875, 0],
   off: null
 };
-let clip = null, url = '', generation = 0, thumbTask = 0;
+let clip = null, sourceFile = null, url = '', generation = 0, thumbTask = 0;
 let duration = 3, at = 0, playing = false, started, paintId, timer;
 let ink = colors[0].dataset.ink, titleBounds, activeGuide;
 let samples = [], changes = [], peakIndex = -1;
@@ -414,13 +576,14 @@ function drawTitle(ctx, mask = false) {
   const family = ['bold italic %px Georgia, serif', '900 %px Arial, sans-serif',
     'bold %px monospace'][$('type').selectedIndex];
   const anchor = $('position').selectedIndex;
-  let lines, size = 265;
-  do {
-    ctx.font = family.replace('%', size);
-    lines = Frame.wrap(text, 760, value => ctx.measureText(value).width);
-    if (lines.length * size <= 640 || size <= 8) break;
-    size -= 3;
-  } while (true);
+  let measuredSize;
+  const { lines, size } = Frame.titleLayout(text, (value, fontSize) => {
+    if (fontSize !== measuredSize) {
+      ctx.font = family.replace('%', fontSize);
+      measuredSize = fontSize;
+    }
+    return ctx.measureText(value).width;
+  });
   const height = size * (1 + 0.94 * (lines.length - 1));
   const top = [235, (1920 - height) / 2, 1440 - height][anchor];
   ctx.fillStyle = ink;
@@ -477,6 +640,7 @@ function seek(seconds) {
 }
 
 function stop() {
+  if (playing && clip && !clip.seeking) at = Math.min(clip.currentTime, duration);
   playing = false;
   clip?.pause();
   cancelAnimationFrame(paintId);
@@ -595,7 +759,7 @@ async function drawStrip() {
   }
 }
 
-async function openFile(file) {
+async function openFile(file, preset = null) {
   const ticket = ++generation;
   stop();
   const nextURL = file ? URL.createObjectURL(file) : '';
@@ -615,6 +779,7 @@ async function openFile(file) {
   if (url) URL.revokeObjectURL(url);
   if (clip) clip.onseeked = null;
   clip = next;
+  sourceFile = file;
   url = nextURL;
   if (clip) clip.onseeked = preview;
   duration = clip ? Math.min(3, clip.duration) : 3;
@@ -624,30 +789,66 @@ async function openFile(file) {
   $('demo').hidden = !clip;
   $('seek').max = duration;
   $('end').textContent = duration.toFixed(2);
-  preview();
+  if (preset) restoreSettings(preset);
+  else preview();
   drawStrip();
+  return true;
 }
 
-$('save').onclick = async () => {
+async function captureCover() {
   stop();
   const ticket = generation;
   try {
     if (clip?.seeking) await waitFor(clip, 'seeked');
-    if (ticket !== generation) return;
-    const cover = document.createElement('canvas');
-    cover.width = 1080;
-    cover.height = 1920;
-    paint(cover, clip, at, true);
-    const timestamp = at.toFixed(2);
-    cover.toBlob(blob => {
-      if (!blob) return notify('Export failed.');
-      const link = document.createElement('a');
-      link.download = 'hookframe-' + timestamp + 's.png';
-      link.href = URL.createObjectURL(blob);
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-    });
-  } catch { notify('Wait for the frame to load and try again.'); }
+    if (ticket !== generation || clip?.seeking) return null;
+    preview();
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080;
+    canvas.height = 1920;
+    paint(canvas, clip, at, true);
+    // Keep pixels for exact export, plus a local file reference and primitive
+    // values for reopening the edit, even after another video has been loaded.
+    return {
+      canvas, file: sourceFile, seconds: at, ink,
+      title: $('title').value, type: $('type').value,
+      position: $('position').value, fit: $('fit').value,
+      guide: document.querySelector('[name=safe]:checked').value
+    };
+  } catch {
+    notify('Wait for the frame to load and try again.');
+    return null;
+  }
+}
+
+function restoreSettings(preset) {
+  for (const id of ['title', 'type', 'position', 'fit']) $(id).value = preset[id];
+  ink = preset.ink;
+  for (const swatch of colors) swatch.setAttribute('aria-pressed', swatch.dataset.ink === ink);
+  document.querySelector('[name=safe][value="' + preset.guide + '"]').checked = true;
+  updateGuide();
+  seek(preset.seconds);
+}
+
+function downloadPNG(canvas, filename) {
+  canvas.toBlob(blob => {
+    if (!blob) {
+      if ($('compare').open) {
+        $('compare-status').textContent = 'Export failed. Try again.';
+        $('compare-status').hidden = false;
+      } else notify('Export failed.');
+      return;
+    }
+    const link = document.createElement('a');
+    link.download = filename;
+    link.href = URL.createObjectURL(blob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  });
+}
+
+$('save').onclick = async () => {
+  const cover = await captureCover();
+  if (cover) downloadPNG(cover.canvas, 'hookframe-' + cover.seconds.toFixed(2) + 's.png');
 };
 $('seek').oninput = () => { stop(); seek(+$('seek').value); };
 $('title').oninput = $('position').onchange = $('type').onchange = preview;
@@ -690,7 +891,7 @@ document.ondragleave = () => document.body.classList.remove('drag');
 document.ondrop = e => {
   e.preventDefault();
   document.body.classList.remove('drag');
-  if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]);
+  if (!$('compare').open && e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]);
 };
 updateGuide();
 openFile(null);
@@ -723,14 +924,7 @@ $('sheet').onclick = () => {
     ctx.fillText('Δ ' + changes[i].toFixed(2), x + 360, y + 42);
     ctx.textAlign = 'left';
   });
-  sheet.toBlob(blob => {
-    if (!blob) return notify('Export failed.');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'hookframe-contact-sheet.png';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  });
+  downloadPNG(sheet, 'hookframe-contact-sheet.png');
 };
 
 // The selection is frozen on the chosen frame to avoid flashing during playback.
@@ -757,6 +951,135 @@ $('pick').onclick = async () => {
     notify(swatch.getAttribute('aria-label') + ' selected from the pixels behind your letters.');
   } catch {
     notify('Wait for the frame to load and try again.');
+  }
+};
+
+// A and B keep their identities when the user switches the editable version.
+// The inactive version owns one full-size canvas. The other exists only
+// during comparison. No media or project state is saved outside this tab.
+const comparison = $('compare');
+const pinButton = $('pin');
+let pinned = null, pair = null;
+
+function drawThumbnail(target, cover) {
+  const ctx = target.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(cover.canvas, 0, 0, target.width, target.height);
+  target.setAttribute('aria-label', cover.title.trim() || 'No cover text');
+}
+
+function setPin(version) {
+  pinned = version;
+  const thumbnail = pinButton.querySelector('canvas');
+  pinButton.classList.toggle('pinned', !!pinned);
+  pinButton.querySelector('svg').toggleAttribute('hidden', !!pinned);
+  pinButton.querySelector('span').textContent = pinned ? 'Compare A/B' : 'Pin cover A';
+  thumbnail.hidden = !pinned;
+  if (pinned) {
+    drawThumbnail(thumbnail, pinned);
+    pinButton.setAttribute('aria-haspopup', 'dialog');
+    pinButton.title = 'Compare pinned ' + pinned.id + ' with the current cover';
+  } else {
+    thumbnail.getContext('2d').clearRect(0, 0, thumbnail.width, thumbnail.height);
+    thumbnail.removeAttribute('aria-label');
+    pinButton.removeAttribute('aria-haspopup');
+    pinButton.title = 'Save this cover in memory, then edit a second version';
+  }
+}
+
+function selectedCover() {
+  return pair[comparison.querySelector('[name=candidate]:checked').value];
+}
+function updateChoice() {
+  const { id } = selectedCover();
+  $('edit-choice').textContent = 'Edit ' + id;
+  $('edit-choice').title = id === pinned.id ?
+    'Open ' + id + ' in the editor and pin the other version' : 'Return to this edit';
+  $('export-choice').querySelector('span').textContent = 'Export ' + id;
+}
+
+function measureThumbnail() {
+  if (!comparison.open) return;
+  const { clientWidth: width, clientHeight: height } = $('cover-A');
+  $('dimensions').textContent = width + ' × ' + height + ' px';
+}
+new ResizeObserver(measureThumbnail).observe($('cover-A'));
+$('scale').onchange = () => {
+  $('candidates').classList.toggle('compact', comparison.querySelector('[name=grid]:checked').value === '3');
+  measureThumbnail();
+};
+$('candidates').onchange = updateChoice;
+
+pinButton.onclick = async () => {
+  pinButton.disabled = true;
+  const current = await captureCover();
+  pinButton.disabled = false;
+  if (!current) return;
+  if (!pinned) {
+    current.id = 'A';
+    setPin(current);
+    notify('A pinned. Edit the frame or text for B, then compare.');
+    return;
+  }
+  current.id = pinned.id === 'A' ? 'B' : 'A';
+  pair = { [pinned.id]: pinned, [current.id]: current };
+  for (const cover of Object.values(pair)) {
+    drawThumbnail($('cover-' + cover.id), cover);
+    $('role-' + cover.id).textContent = cover === pinned ? 'Pinned' : 'Current';
+    $('time-' + cover.id).textContent = cover.seconds.toFixed(2) + 's';
+  }
+  const radio = comparison.querySelector('[name=candidate][value=' + current.id + ']');
+  radio.checked = true;
+  $('discard').textContent = 'Unpin ' + pinned.id;
+  $('compare-status').hidden = true;
+  updateChoice();
+  comparison.showModal();
+  measureThumbnail();
+  radio.focus({ preventScroll: true });
+};
+
+$('close-compare').onclick = () => comparison.close();
+comparison.onclose = () => {
+  if (comparison.open) return;
+  pair = null;
+  for (const id of ['A', 'B']) {
+    const canvas = $('cover-' + id);
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    canvas.removeAttribute('aria-label');
+  }
+  pinButton.focus({ preventScroll: true });
+};
+$('discard').onclick = () => {
+  setPin(null);
+  comparison.close();
+  notify('Pin removed. Your current edit is unchanged.');
+};
+$('export-choice').onclick = () => {
+  const cover = selectedCover();
+  downloadPNG(cover.canvas, 'hookframe-' + cover.id + '-' + cover.seconds.toFixed(2) + 's.png');
+};
+$('edit-choice').onclick = async () => {
+  const cover = selectedCover();
+  if (cover !== pinned) {
+    comparison.close();
+    return;
+  }
+  const other = pair[cover.id === 'A' ? 'B' : 'A'];
+  comparison.close();
+  pinButton.disabled = true;
+  try {
+    if (sourceFile === cover.file) {
+      const previousFit = $('fit').value;
+      restoreSettings(cover);
+      if (previousFit !== cover.fit) drawStrip();
+    } else if (!await openFile(cover.file, cover)) {
+      // A file can become unavailable between edits. Preserve both versions.
+      return;
+    }
+    setPin(other);
+    notify('Editing ' + cover.id + '. ' + other.id + ' is pinned.');
+  } finally {
+    pinButton.disabled = false;
   }
 };
 

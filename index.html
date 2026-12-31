@@ -5,8 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dxwnyi · Tools for design and video</title>
   <meta name="description" content="Seven browser tools by Dxwnyi. Make prints, gradients, marks, fluid typography, spring animations, video covers and kinetic captions.">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#031022">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23121213'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23ff4936'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23031126' d='M0 0H16V16H0Z'/%3E%3Cpath fill='%23fffbea' fill-rule='evenodd' d='M2 2H11V3H13V5H14V11H13V13H11V14H2ZM5 5V11H10V10H11V6H10V5Z'/%3E%3C/svg%3E">
   <style>
     :root {
       --ink: #fffbea;
@@ -25,9 +26,9 @@
     a, button { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
     button { font: inherit; background: transparent; border: 0; padding: 0; cursor: pointer }
     svg { width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 1.7; flex: none }
-    :focus-visible { outline: 3px solid #2259c9; outline-offset: 4px }
+    :focus-visible { outline: 3px solid var(--sun); outline-offset: 4px }
     header :focus-visible { outline-color: white }
-    ::selection { background: var(--sun); color: var(--ink) }
+    ::selection { background: var(--sun); color: var(--paper) }
     .wrap { max-width: var(--page); margin: 0 auto; padding: 0 var(--space) }
     .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-weight: 400; font-size: 12px; letter-spacing: .035em }
     header {background:#020c1d; position:relative}
@@ -35,7 +36,7 @@
     .night img {width:100%;height:auto;display:block}
     .night h1 {margin:0;line-height:0}
     .night nav {position:absolute;inset:23px auto auto var(--space);display:flex;gap:15px;align-items:center;font:15px/1 monospace}
-    .night nav a {display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;color:var(--ink);background:#05132d99}
+    .night nav a, .night nav button {display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 10px;color:var(--ink);background:#05132d99}
     .night nav a:first-child {background:#e5ff96;color:#041429;clip-path:polygon(5px 0,calc(100% - 5px) 0,calc(100% - 5px) 5px,100% 5px,100% calc(100% - 5px),calc(100% - 5px) calc(100% - 5px),calc(100% - 5px) 100%,5px 100%,5px calc(100% - 5px),0 calc(100% - 5px),0 5px,5px 5px)}
     .night nav a:hover svg {transform:translate(1px,-1px)}
     .night nav a:focus-visible {outline-offset:-6px;outline-color:currentColor}
@@ -93,12 +94,8 @@
       .index .project { min-height: 54px; grid-template-columns: 30px 1fr auto 20px; gap: 7px }
       .index .kind { font-size: 13px; margin: 0 6px 0 0 }
       .collection { grid-template-columns: repeat(2,1fr) }
-
-
     }
     @media (max-width: 780px) {
-
-
       .bar { padding: 20px 0 16px }
       .index .showcase { display: block }
       .index .stage { display: none }
@@ -113,13 +110,6 @@
     }
     @media (max-width: 570px) {
       :root { --space: 5vw }
-
-
-
-
-
-
-
       .collection { grid-template-columns: 1fr; gap: 30px }
       .collection .project { gap: 9px }
       .index .project { grid-template-columns: auto 1fr 20px; grid-template-rows: auto auto; column-gap: 13px; row-gap: 2px; padding: 13px 0 }
@@ -151,10 +141,27 @@
     footer {background:#030d1c}
     @media(max-width:850px){.night nav{top:8px;gap:8px;font-size:13px}.night nav a{min-height:36px}}
     @media(max-width:570px){.night nav{position:static;padding:0 5vw 7px;font-size:13px}.night nav a{min-height:40px}}
+    .night nav button:hover, .night nav a:last-of-type:hover {color:var(--sun)}
+    #offline {font:inherit;white-space:nowrap}
+    dialog {color:var(--ink);background:var(--paper);border:1px solid #364862;width:min(460px,92vw);padding:clamp(16px,5vw,32px);max-height:90dvh}
+    dialog::backdrop {background:#000612c9}
+    dialog form {display:flex;align-items:center;justify-content:space-between}
+    dialog form button {width:44px;height:44px;display:grid;place-items:center}
+    dialog form button:hover {color:var(--sun)}
+    dialog p {color:#b0c1db;font-size:15px;margin:6px 0 20px}
+    .file {display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line);font-size:18px;letter-spacing:-.03em}
+    .file svg {width:18px;height:18px;color:var(--sun)}
+    .file span {margin-left:auto;color:#b0c1db}
+    .file:hover {color:var(--sun)}
+    #zip {display:flex;align-items:center;justify-content:center;gap:12px;padding:14px 5px;background:var(--sun);color:#001125;margin-top:12px;font-size:15px;font-weight:bold}
+    #zip:focus-visible {outline-color:var(--ink)}
+    @media(max-width:570px){.night nav {justify-content:space-between;gap:2px}.night nav a,.night nav button{gap:4px;padding:7px}.night nav button{min-height:40px}}
+    @media(max-width:365px){.night nav{font-size:12px}.night nav svg{width:13px}.night nav a:nth-child(2) svg{display:none}}
   </style>
 </head>
 <body id="top">
   <svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true">
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 2V16M6 10l6 6 6-6M3 16v5h18v-5"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 20 20 4M5 4h15v15"/></symbol>
   </svg>
   <header>
@@ -163,6 +170,7 @@
       <nav aria-label="More from Dxwnyi">
         <a href="https://dev.dxwnyi.workers.dev/">Portfolio <svg aria-hidden="true"><use href="#arrow"/></svg></a>
         <a href="https://github.com/DownyiReal">GitHub <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <button id="offline" hidden aria-haspopup="dialog">Download <svg aria-hidden="true"><use href="#download"/></svg></button>
       </nav>
     </div>
   </header>
@@ -193,7 +201,7 @@
             <h3>Meshloom</h3>
             <span class="kind">Gradients</span>
             <svg class="launch" aria-hidden="true"><use href="#arrow"/></svg>
-            <p>Trace the colors in a photo, then drag the mesh to shape a gradient.</p>
+            <p>Trace the colors in a photo. Shape a gradient for a website or a vertical video.</p>
           </a>
         </li>
         <li>
@@ -203,7 +211,7 @@
             <h3>Formpress</h3>
             <span class="kind">Symbols</span>
             <svg class="launch" aria-hidden="true"><use href="#arrow"/></svg>
-            <p>Draw a radial mark, wrap it around a can and take the SVG into your next design.</p>
+            <p>Draw a radial mark, try it on a can and download a complete favicon kit.</p>
           </a>
         </li>
         <li>
@@ -233,7 +241,7 @@
             <h3>Hookframe</h3>
             <span class="kind">Video covers</span>
             <svg class="launch" aria-hidden="true"><use href="#arrow"/></svg>
-            <p>Scan the first three seconds of a video and turn a frame into a vertical cover.</p>
+            <p>Scan the first three seconds of a video and compare two covers at phone size.</p>
           </a>
         </li>
         <li>
@@ -243,7 +251,7 @@
             <h3>Beatcaps</h3>
             <span class="kind">Captions</span>
             <svg class="launch" aria-hidden="true"><use href="#arrow"/></svg>
-            <p>Set subtitles in motion and export a green-screen WebM or timed text.</p>
+            <p>Tap along with a voice track to time each word. Export timed text or a green-screen WebM.</p>
           </a>
         </li>
       </ol>
@@ -262,6 +270,21 @@
       <a class="top" href="#top">Back to top <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V2M4 10l8-8 8 8"/></svg></a>
     </div>
   </footer>
+  <dialog id="downloads" aria-labelledby="downloadTitle">
+    <form method="dialog">
+      <h2 id="downloadTitle">Save offline</h2>
+      <button aria-label="Close downloads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg></button>
+    </form>
+    <p>Each file is a complete tool. Open it in your browser, even without a connection.</p>
+    <a class="file" href="tools/inkscreen.html" download="inkscreen.html">Inkscreen <span class="mono">HTML · 28 KB</span><svg aria-hidden="true"><use href="#download"/></svg></a>
+    <a class="file" href="tools/meshloom.html" download="meshloom.html">Meshloom <span class="mono">HTML · 51 KB</span><svg aria-hidden="true"><use href="#download"/></svg></a>
+    <a class="file" href="tools/formpress.html" download="formpress.html">Formpress <span class="mono">HTML · 29 KB</span><svg aria-hidden="true"><use href="#download"/></svg></a>
+    <a class="file" href="tools/typequarry.html" download="typequarry.html">Typequarry <span class="mono">HTML · 23 KB</span><svg aria-hidden="true"><use href="#download"/></svg></a>
+    <a class="file" href="tools/springplot.html" download="springplot.html">Springplot <span class="mono">HTML · 30 KB</span><svg aria-hidden="true"><use href="#download"/></svg></a>
+    <a class="file" href="tools/hookframe.html" download="hookframe.html">Hookframe <span class="mono">HTML · 44 KB</span><svg aria-hidden="true"><use href="#download"/></svg></a>
+    <a class="file" href="tools/beatcaps.html" download="beatcaps.html">Beatcaps <span class="mono">HTML · 64 KB</span><svg aria-hidden="true"><use href="#download"/></svg></a>
+    <a id="zip" href="https://github.com/DownyiReal/DownyiReal/archive/refs/heads/main.zip"><svg aria-hidden="true"><use href="#download"/></svg> All seven tools · ZIP</a>
+  </dialog>
   <script>
     'use strict';
     const $ = id => document.getElementById(id);
@@ -288,7 +311,8 @@
       $('gallery').setAttribute('aria-pressed', String(!index));
     }
     for (const [i, card] of cards.entries()) {
-      card.onpointerenter = event => { if (event.pointerType !== 'touch') select(card); };
+      card.onpointerenter = event => { if (event.pointerType !== 'touch' && !document.querySelector('.project:focus-visible')) select(card); };
+      card.onpointermove = event => { if (event.pointerType === 'mouse' && (event.movementX || event.movementY)) select(card); };
       card.onfocus = () => select(card);
       card.onkeydown = event => {
         if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -301,6 +325,10 @@
     $('index').onclick = () => mode(true);
     $('gallery').onclick = () => mode(false);
     document.querySelector('.modes').hidden = false;
+    if (location.protocol !== 'file:' && typeof $('downloads').showModal === 'function') {
+      $('offline').hidden = false;
+      $('offline').onclick = () => $('downloads').showModal();
+    }
     select(cards[0]);
     mode(true);
 
